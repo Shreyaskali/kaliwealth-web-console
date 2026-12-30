@@ -4,8 +4,7 @@ import {
   Segmented, Select, StatCard, StatusBadge, Table, PageHeader, Tabs, Textarea,
 } from "../../components";
 import { createIntent, fetchIntents, type Intent, type IntentKind } from "../../lib/api";
-import { decisions as fixtureDecisions, journalNotes, orders, spends, subscriptions, triggers } from "../data";
-
+import { decisions as fixtureDecisions, isDemoMode, journalNotes, orders, spends, subscriptions, triggers } from "../data";
 const KIND_LABEL: Record<IntentKind, string> = {
   step_up: "Step up SIP",
   panic_hold: "Panic brake — hold",
@@ -64,7 +63,7 @@ export function JournalPage() {
       <PageHeader title="Journal" actions={<Button size="sm" icon={Icon.plus({ size: 14 })} onClick={() => setComposing((v) => !v)}>New note</Button>} />
       <Tabs value={tab} onChange={setTab} options={[
         { key: "notes", label: "Notes", count: notes.length },
-        { key: "decisions", label: "Decisions", count: fixtureDecisions.length + intents.length },
+        { key: "decisions", label: "Decisions", count: fixtureDecisions().length + intents.length },
       ]} />
 
       {tab === "notes" && (
@@ -136,7 +135,7 @@ export function JournalPage() {
             </Card>
           ))}
 
-          {fixtureDecisions.map((d) => (
+          {fixtureDecisions().map((d) => (
             <Card key={d.title} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
               <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--lime-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {Icon.checkCircle({ size: 16 })}
@@ -200,10 +199,10 @@ export function OrdersPage() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 16, marginTop: 20 }} className="kw-stats">
-        <StatCard icon={Icon.file({ size: 16 })} label="Orders this month" value="3" deltaLabel="1 pending auth" />
-        <StatCard icon={Icon.checkCircle({ size: 16 })} label="Completed" value="1" tint="paper" deltaLabel="fully allotted" />
-        <StatCard icon={Icon.clock({ size: 16 })} label="Awaiting you" value="1" tint="amber" deltaLabel="BSE 2FA pending" />
-        <StatCard icon={Icon.target({ size: 16 })} label="Active triggers" value="2" tint="slate" deltaLabel="dip-buy + rebalance" />
+        <StatCard icon={Icon.file({ size: 16 })} label="Orders this month" value={String(orders().length)} deltaLabel="adviser-reviewed" />
+        <StatCard icon={Icon.checkCircle({ size: 16 })} label="Completed" value={String(orders().filter((o) => /completed/i.test(o.status)).length)} tint="paper" deltaLabel="fully allotted" />
+        <StatCard icon={Icon.clock({ size: 16 })} label="Awaiting you" value={String(orders().filter((o) => /pending|overdue/i.test(o.status)).length)} tint="amber" deltaLabel="BSE 2FA pending" />
+        <StatCard icon={Icon.target({ size: 16 })} label="Active triggers" value={String(triggers().length)} tint="slate" deltaLabel="dip-buy + rebalance" />
       </div>
 
       <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
@@ -213,7 +212,7 @@ export function OrdersPage() {
         <Table>
           <thead><tr><th>Order</th><th>Scheme</th><th>Type</th><th className="r">Amount</th><th>Date</th><th>Status</th><th /></tr></thead>
           <tbody>
-            {orders.map((o) => (
+            {orders().map((o) => (
               <tr key={o.id}>
                 <td className="mono num" style={{ fontSize: 12 }}>{o.id}</td>
                 <td style={{ fontWeight: 500, fontSize: 12.5 }}>{o.scheme}</td>
@@ -256,7 +255,7 @@ export function OrdersPage() {
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16, marginTop: 20 }} className="kw-tables">
-        {triggers.map((t) => (
+        {triggers().map((t) => (
           <Card key={t.name}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
               <div>
@@ -299,7 +298,7 @@ export function SpendsPage() {
             <StatCard icon={Icon.chart({ size: 16 })} label="Spends this month" value="₹82,000" deltaLabel="vs ₹86,200 in Nov" />
             <StatCard icon={Icon.alert({ size: 16 })} label="Likely leaks" value="₹9,840" tint="amber" deltaLabel="food delivery — 12 hits" />
             <StatCard icon={Icon.repeat({ size: 16 })} label="Subscriptions" value="₹1,227" deltaLabel="5 active" tint="paper" />
-            <StatCard icon={Icon.trend({ size: 16 })} label="Left to invest" value="₹79,000" tint="slate" deltaLabel="after spends + EMI" />
+            <StatCard icon={Icon.trend({ size: 16 })} label="Left to invest" value={isDemoMode ? "₹79,000" : "—"} tint="slate" deltaLabel="after spends + EMI" />
           </div>
           <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
             <div style={{ padding: "20px 24px 12px" }}>
@@ -308,7 +307,7 @@ export function SpendsPage() {
             <Table>
               <thead><tr><th>Category</th><th>Detail</th><th className="r">December</th><th>Status</th></tr></thead>
               <tbody>
-                {spends.map((s) => (
+                {spends().map((s) => (
                   <tr key={s.merchant}>
                     <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.merchant}</td>
                     <td className="muted">{s.detail}</td>
@@ -331,7 +330,7 @@ export function SpendsPage() {
           <Table>
             <thead><tr><th>Subscription</th><th className="r">Monthly</th><th>Status</th><th /></tr></thead>
             <tbody>
-              {subscriptions.map((s) => (
+              {subscriptions().map((s) => (
                 <tr key={s.name}>
                   <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</td>
                   <td className="r num"><strong>{s.amount}</strong></td>

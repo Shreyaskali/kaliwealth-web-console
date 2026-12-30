@@ -1,4 +1,14 @@
-/** Fixture data for page builds (mirrors app LLD shapes; backend wiring later). */
+/**
+ * Runtime mode flag. Set once from /api/health at app boot (real mode by
+ * default). In production, all fixture/sample values below are NEVER shown —
+ * pages render empty/loading states until live data arrives.
+ */
+export let isDemoMode = false;
+export function setDemoMode(v: boolean): void { isDemoMode = v; }
+export function demoOnly<T>(value: T, fallback: T): T { return isDemoMode ? value : fallback; }
+export function demoList<T>(value: T[]): T[] { return isDemoMode ? value : []; }
+
+/** Local-dev fixture data (mirrors app LLD shapes). Never shown in production. */
 
 export let investor = {
   name: "Aarav Sharma",
@@ -94,34 +104,34 @@ export let windfalls = [
   { date: "08 Sep 2026", amount: "₹40,000", source: "Dip-buy", goal: "Unallocated", note: "Deployed during correction" },
 ];
 
-export const journalNotes = [
+const _journalNotes = [
   { date: "18 Nov 2026", title: "Didn't touch the portfolio in the fall", body: "Market down 8% — stayed the course. SIPs auto-debited as usual.", tag: "Hold" },
   { date: "02 Sep 2026", title: "Bonus decision", body: "Routed the April bonus to the home goal instead of discretionary spends.", tag: "Decision" },
 ];
 
-export const decisions = [
+const _decisions = [
   { date: "02 Sep 2026", title: "Step up retirement SIP by ₹3,000", body: "Team-reviewed intent · executes from January SIP.", status: "Completed" },
   { date: "19 Oct 2026", title: "Rebalance equity back to 72%", body: "Drift fix — trim flexi-cap, top up liquid fund.", status: "Pending" },
 ];
 
-export const orders = [
+const _orders = [
   { id: "ORD-7394", scheme: "Parag Parikh Flexi Cap", type: "Purchase", amount: "₹15,000", date: "05 Dec 2026", status: "Completed" },
   { id: "ORD-7418", scheme: "Quant Small Cap", type: "XSIP", amount: "₹8,000", date: "12 Dec 2026", status: "Pending" },
   { id: "ORD-7422", scheme: "HDFC Mid-Cap Opportunities", type: "Purchase", amount: "₹10,000", date: "20 Dec 2026", status: "Overdue" },
 ];
 
-export const triggers = [
+const _triggers = [
   { name: "Dip-buy · Nifty −8%", detail: "Deploy ₹40,000 windfall when triggered", status: "Pending" },
   { name: "Rebalance at equity 75%", detail: "Trim to 72% at next review", status: "Pending" },
 ];
 
-export const spends = [
+const _spends = [
   { merchant: "Food delivery", detail: "12 transactions · Dec", amount: "₹9,840", status: "Partial" },
   { merchant: "Subscriptions", detail: "5 active · Netflix, Spotify…", amount: "₹3,240", status: "Pending" },
   { merchant: "Fuel & commute", detail: "9 transactions · Dec", amount: "₹6,120", status: "Completed" },
 ];
 
-export const subscriptions = [
+const _subscriptions = [
   { name: "OTT streaming bundle", amount: "₹649/mo", status: "Active" },
   { name: "Music streaming", amount: "₹119/mo", status: "Active" },
   { name: "Cloud storage family", amount: "₹459/mo", status: "Active" },
@@ -282,7 +292,7 @@ export function applyOverview(o: any): void {
 }
 
 /* Phase 3 depth panels (fixture aggregates until BFF computes them) */
-export const sectorAlloc = [
+const _sectorAlloc = [
   { label: "Financial Services", pct: 33.1, value: 603000 },
   { label: "Consumer Cyclical", pct: 11.7, value: 213000 },
   { label: "Technology", pct: 10.1, value: 184000 },
@@ -290,7 +300,7 @@ export const sectorAlloc = [
   { label: "Communication Services", pct: 7.4, value: 135000 },
 ];
 
-export const topStocks = [
+const _topStocks = [
   { name: "HDFC Bank", sector: "Financial Services", funds: 3, value: "₹1.38 L", pct: "6.7%" },
   { name: "ICICI Bank", sector: "Financial Services", funds: 3, value: "₹1.26 L", pct: "6.1%" },
   { name: "Bharti Airtel", sector: "Communication Services", funds: 3, value: "₹75,268", pct: "3.7%" },
@@ -298,12 +308,27 @@ export const topStocks = [
   { name: "Kotak Mahindra Bank", sector: "Financial Services", funds: 3, value: "₹59,854", pct: "2.9%" },
 ];
 
-export const moveOutFunds = [
+const _moveOutFunds = [
   { name: "HDFC Mid-Cap Opportunities", detail: "Mid cap · Regular plan", amount: "₹3.8 L", tax: "Tax ~up to ₹5,250" },
   { name: "Mirae Asset ELSS Tax Saver", detail: "Large cap · Regular plan", amount: "₹2.6 L", tax: "Tax ~up to ₹3,500" },
 ];
 
-export const fundHouses = allocation.map((a) => ({
+const _fundHouses = allocation.map((a) => ({
   label: a.label, funds: a.label === "HDFC" ? 2 : 1, value: a.value,
   pct: (a.value / allocation.reduce((x, y) => x + y.value, 0)) * 100,
+}));
+
+/* Read-only fixture accessors — empty in production (real customers never see samples). */
+export const journalNotes = () => demoList(_journalNotes);
+export const decisions = () => demoList(_decisions);
+export const orders = () => demoList(_orders);
+export const triggers = () => demoList(_triggers);
+export const spends = () => demoList(_spends);
+export const subscriptions = () => demoList(_subscriptions);
+export const sectorAlloc = () => demoList(_sectorAlloc);
+export const topStocks = () => demoList(_topStocks);
+export const moveOutFunds = () => demoList(_moveOutFunds);
+export const fundHouses = () => isDemoMode ? _fundHouses : allocation.map((a) => ({
+  label: a.label, funds: a.label === "HDFC" ? 2 : 1, value: a.value,
+  pct: (a.value / (allocation.reduce((x, y) => x + y.value, 0) || 1)) * 100,
 }));

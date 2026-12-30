@@ -378,7 +378,7 @@ export default function PlanPage() {
             ₹1.25L LTCG exemption — saves the tax and the commission.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
-            {moveOutFunds.map((f) => (
+            {moveOutFunds().map((f) => (
               <div key={f.name} style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--line)", borderRadius: 6, padding: "13px 16px", flexWrap: "wrap" }}>
                 <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--amber-tint)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500 }}>{f.name[0]}</span>
                 <span style={{ flex: 1, minWidth: 180 }}>

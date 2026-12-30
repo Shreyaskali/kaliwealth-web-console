@@ -3,7 +3,6 @@ import {
   Button, Card, Field, Icon, Input, PanelHead, PageHeader, Switch,
 } from "../../components";
 import { investor } from "../data";
-
 function ToggleRow({ icon, label, desc, value, onChange }: {
   icon: React.ReactNode; label: string; desc: string; value: boolean; onChange: (v: boolean) => void;
 }) {

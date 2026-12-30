@@ -87,7 +87,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             <Card>
               <PanelHead title="Sector allocation" />
               <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-                {sectorAlloc.map((sc) => (
+                {sectorAlloc().map((sc) => (
                   <div key={sc.label}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
                       <span>{sc.label}</span>
@@ -118,7 +118,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
               <Table>
                 <thead><tr><th>#</th><th>Stock</th><th className="r">Exposure</th><th className="r">Share</th></tr></thead>
                 <tbody>
-                  {topStocks.map((st, i) => (
+                  {topStocks().map((st, i) => (
                     <tr key={st.name}>
                       <td className="muted num">{i + 1}</td>
                       <td>
@@ -137,7 +137,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             <Card>
               <PanelHead title="Fund houses" />
               <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
-                {fundHouses.map((fh) => (
+                {fundHouses().map((fh) => (
                   <div key={fh.label} style={{ display: "flex", alignItems: "center", gap: 11 }}>
                     <span style={{ width: 32, height: 32, borderRadius: 8, background: "var(--lime-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 500 }}>{fh.label[0]}</span>
                     <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{fh.label} Mutual Fund<div className="muted" style={{ fontSize: 11.5, fontWeight: 400 }}>{fh.funds} fund{fh.funds > 1 ? "s" : ""} · {inrL(fh.value)}</div></span>

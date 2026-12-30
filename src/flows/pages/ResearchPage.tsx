@@ -5,7 +5,6 @@ import {
 } from "../../components";
 import { fetchFunds, type FundRow } from "../../lib/api";
 import { allocation, inrL } from "../data";
-
 const COLLECTIONS = [
   { title: "KaliWealth Leaders", count: "50 funds", tint: "var(--lime-soft)" },
   { title: "Consistent Beat", count: "55 funds", tint: "var(--slate-tint)" },

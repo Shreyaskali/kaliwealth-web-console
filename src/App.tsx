@@ -3,18 +3,17 @@ import Gallery from "./gallery/Gallery";
 import LoginFlow from "./flows/Login";
 import ConsoleFlow, { PAGE_PATHS, pageFromPath } from "./flows/Console";
 import OnboardingFlow from "./flows/Onboarding";
-import FlowsBoard from "./flows/FlowsBoard";
 import { hasSessionHint, logout } from "./lib/api";
+import { isDemoMode } from "./flows/data";
 import { Icon } from "./icons";
 
-type View = "components" | "login" | "console" | "onboarding" | "flows";
+type View = "components" | "login" | "console" | "onboarding";
 
 const VIEW_PATHS: Record<View, string> = {
   components: "/components",
   login: "/login",
   console: "/console",
   onboarding: "/onboarding",
-  flows: "/flows",
 };
 
 const CONSOLE_PATHS = new Set(Object.values(PAGE_PATHS));
@@ -23,14 +22,13 @@ function viewFromLocation(): View {
   const path = window.location.pathname;
   if (path === "/login") return "login";
   if (path === "/onboarding") return "onboarding";
-  if (path === "/flows") return "flows";
-  if (path === "/components") return "components";
+
+  if (path === "/components") return isDemoMode ? "components" : (hasSessionHint() ? "console" : "login");
   if (path === "/console" || CONSOLE_PATHS.has(path)) return "console";
   if (path === "/") {
     const h = window.location.hash.replace("#/", "");
     if (h === "login") return "login";
     if (h === "onboarding") return "onboarding";
-    if (h === "flows") return "flows";
     if (h === "components") return "components";
     return hasSessionHint() ? "console" : "login";
   }
@@ -75,7 +73,6 @@ export default function App() {
         />
       )}
       {view === "onboarding" && <OnboardingFlow onDone={() => go("console")} />}
-      {view === "flows" && <FlowsBoard />}
     </>
   );
 }

@@ -3,7 +3,6 @@ import {
   StatCard, StatusBadge, Table, PageHeader, Textarea, ViewAll,
 } from "../../components";
 import { allocation, documents, goals, holdings, inrL, investor, journalNotes, series, sips, snapshot } from "../data";
-
 export default function DashboardPage({ go }: { go: (p: string) => void }) {
   return (
     <div>
@@ -201,7 +200,7 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
       <Card style={{ marginTop: 12 }}>
         <PanelHead title="My journal" action={<ViewAll label="Open journal" onClick={() => go("journal")} />} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }} className="kw-tables">
-          {journalNotes.map((n) => (
+          {journalNotes().map((n) => (
             <div key={n.title} style={{ border: "1px solid var(--line)", borderRadius: 6, padding: "14px 16px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: 13, fontWeight: 500 }}>{n.title}</span>

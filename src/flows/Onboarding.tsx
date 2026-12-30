@@ -452,7 +452,7 @@ export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
           {step === 5 && (
             <>
               <h1 style={{ fontSize: 30, fontWeight: 500, letterSpacing: "-0.025em" }}>Your numbers</h1>
-              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Income, spends and EMIs — your plan sizes SIPs from what's left.</p>
+              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Income, spends() and EMIs — your plan sizes SIPs from what's left.</p>
               <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 28, maxWidth: 460 }}>
                 <Field label="Monthly household income (₹) *">
                   <Input inputMode="numeric" placeholder="1,85,000" value={income} onChange={(e) => setIncome(e.target.value)} />
