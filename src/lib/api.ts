@@ -198,3 +198,10 @@ export async function sendMessage(input: { channel: "ai" | "email"; topic?: stri
   const d = (await res.json()) as { message: WebMessage };
   return d.message;
 }
+
+export async function fetchDocumentUrl(id: string): Promise<string | null> {
+  const res = await fetch(`/api/me/documents/${encodeURIComponent(id)}/url`, { credentials: "include" });
+  if (!res.ok) return null;
+  const d = (await res.json().catch(() => ({}))) as { url?: string | null };
+  return d.url ?? null;
+}

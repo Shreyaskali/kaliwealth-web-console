@@ -577,10 +577,49 @@ app.get("/api/me/reports/:id/url", async (c) => {
   const rows = await sbGet<any>(env, "client_report_files", `select=r2_key,file_name&snapshot_client_id=eq.${cid}&id=eq.${id}&limit=1`);
   const row = rows[0];
   if (!row) return c.json({ error: "Report not found" }, 404);
+  return c.json(await signedFileLink(env, c.req.url, row.r2_key, row.file_name));
+});
+
+async function signedFileLink(env: Env, requestUrl: string, key: string, fileName: string | null) {
   const exp = Math.floor(Date.now() / 1000) + 300;
-  const sig = await hmacSign(env.URL_SIGNING_SECRET, `${row.r2_key}:${exp}`);
-  const url = new URL(c.req.url);
-  return c.json({ url: `${url.origin}/api/me/reports/file?k=${encodeURIComponent(row.r2_key)}&exp=${exp}&sig=${sig}`, file_name: row.file_name ?? null });
+  const sig = await hmacSign(env.URL_SIGNING_SECRET ?? "", `${key}:${exp}`);
+  const origin = new URL(requestUrl).origin;
+  return { url: `${origin}/api/me/files?k=${encodeURIComponent(key)}&exp=${exp}&sig=${sig}`, file_name: fileName };
+}
+
+app.get("/api/me/documents/:id/url", async (c) => {
+  const env = c.env as Env;
+  const user = await requireUser(c);
+  if (user instanceof Response) return user;
+  if (demoEnabled(env)) return c.json({ url: null, note: "Demo mode: documents are not attached." });
+  if (!configured(env) || !env.URL_SIGNING_SECRET) return c.json({ error: "Document links not configured" }, 503);
+  const cid = await resolveClientId(env, user.id);
+  if (!cid) return c.json({ error: "No investor profile linked" }, 404);
+  const id = c.req.param("id");
+  const rows = await sbGet<any>(env, "client_documents", `select=r2_key,file_name&snapshot_client_id=eq.${cid}&id=eq.${id}&limit=1`);
+  const row = rows[0];
+  if (!row) return c.json({ error: "Document not found" }, 404);
+  return c.json(await signedFileLink(env, c.req.url, row.r2_key, row.file_name));
+});
+
+/** Single signed-file stream for both report PDFs and KYC documents (5-min HMAC). */
+app.get("/api/me/files", async (c) => {
+  const env = c.env as Env;
+  const key = c.req.query("k") ?? "";
+  const exp = Number(c.req.query("exp") ?? "0");
+  const sig = c.req.query("sig") ?? "";
+  if (!key || !exp || !sig || !env.URL_SIGNING_SECRET) return c.json({ error: "bad request" }, 400);
+  if (exp < Math.floor(Date.now() / 1000)) return c.json({ error: "link expired" }, 403);
+  const expected = await hmacSign(env.URL_SIGNING_SECRET, `${key}:${exp}`);
+  if (!timingSafe(sig, expected)) return c.json({ error: "bad signature" }, 403);
+  if (!env.REPORTS) return c.json({ error: "storage not configured" }, 503);
+  const object = await env.REPORTS.get(key);
+  if (!object) return c.json({ error: "not found" }, 404);
+  const headers = new Headers();
+  headers.set("Content-Type", object.httpMetadata?.contentType ?? "application/octet-stream");
+  headers.set("Content-Disposition", "inline");
+  headers.set("Cache-Control", "private, max-age=300");
+  return new Response(object.body, { headers });
 });
 
 app.get("/api/me/reports/file", async (c) => {

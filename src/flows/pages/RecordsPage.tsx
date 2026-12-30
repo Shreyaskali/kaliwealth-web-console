@@ -4,7 +4,7 @@ import {
   Table, PageHeader,
 } from "../../components";
 import { documents, taxLots } from "../data";
-import { uploadDocument } from "../../lib/api";
+import { uploadDocument, fetchDocumentUrl, fetchReportUrl } from "../../lib/api";
 
 export function TaxPage() {
   const fy2627 = taxLots.filter((l) => l.fy === "2026-27");
@@ -91,7 +91,7 @@ export function DocumentsPage() {
                   <td className="muted">{d.file}</td>
                   <td className="muted">{d.date}</td>
                   <td><StatusBadge status={d.status} /></td>
-                  <td className="r"><Button variant="ghost" size="sm" icon={Icon.eye({ size: 14 })}>View</Button></td>
+                  <td className="r"><Button variant="ghost" size="sm" icon={Icon.eye({ size: 14 })} onClick={() => { void fetchDocumentUrl((d as any).id).then((u) => { if (u) window.open(u, "_blank"); }); }}>View</Button></td>
                 </tr>
               ))}
             </tbody>

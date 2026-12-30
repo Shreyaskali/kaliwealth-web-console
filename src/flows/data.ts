@@ -134,9 +134,9 @@ export let taxLots = [
 ];
 
 export let documents = [
-  { name: "PAN card", file: "pan.pdf", date: "10 Sep 2026", status: "Approved" },
-  { name: "Aadhaar", file: "aadhaar.pdf", date: "10 Sep 2026", status: "Approved" },
-  { name: "Bank proof", file: "bank-statement.pdf", date: "11 Sep 2026", status: "Approved" },
+  { id: "doc-1", name: "PAN card", file: "pan.pdf", date: "10 Sep 2026", status: "Approved" },
+  { id: "doc-2", name: "Aadhaar", file: "aadhaar.pdf", date: "10 Sep 2026", status: "Approved" },
+  { id: "doc-3", name: "Bank proof", file: "bank-statement.pdf", date: "11 Sep 2026", status: "Approved" },
 ];
 
 export const inrL = (v: number) => `₹${(v / 100000).toFixed(2)} L`;
@@ -275,7 +275,7 @@ export function applyOverview(o: any): void {
   }
   if (Array.isArray(o.documents)) {
     documents = o.documents.map((d: any) => ({
-      name: DOC_LABEL[d.kind] ?? d.kind, file: d.file_name || "—",
+      id: d.id, name: DOC_LABEL[d.kind] ?? d.kind, file: d.file_name || "—",
       date: fmtDate(d.uploaded_at), status: cap(String(d.status || "uploaded")),
     }));
   }
