@@ -99,16 +99,16 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
               </div>
             </Card>
             <Card>
-              <PanelHead title="What your funds cost" />
+              <PanelHead title="Fund costs & returns" />
               <KvRows rows={[
                 { label: "Expense ratio (wtd. avg.)", value: "0.82%" },
                 { label: "Fund costs a year", value: "~₹16,858" },
-                { label: "Commission on Regular plans", value: "₹7,200/yr", tone: "red" },
+                { label: "Portfolio XIRR", value: "13.8%" },
               ]} />
               <p style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, marginTop: 20 }}>
-                Moving the two Regular funds to Direct saves the commission above, every year.
+                Costs are one input to returns. Your adviser reviews each holding on risk-adjusted performance and tax efficiency, not cost alone.
               </p>
-              <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm">See plan switches</Button></div>
+              <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" onClick={() => { window.location.href = "/plan"; }}>Review plan</Button></div>
             </Card>
           </div>
 

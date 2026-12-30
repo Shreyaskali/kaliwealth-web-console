@@ -138,7 +138,7 @@ export default function ResearchPage() {
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <div className="num" style={{ fontSize: 19, fontWeight: 500, letterSpacing: "-0.02em" }}>{f.ter != null ? `${f.ter.toFixed(2)}%` : "—"}</div>
-                    <div style={{ fontSize: 11.5, color: "var(--muted)" }}>Expense ratio</div>
+                    <div style={{ fontSize: 11.5, color: "var(--muted)" }}>TER · for reference</div>
                   </div>
                 </div>
                 {openTake === f.name ? (

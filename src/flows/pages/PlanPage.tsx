@@ -239,7 +239,7 @@ const ANCHORS: { id: string; label: string }[] = [
   { id: "risk", label: "Risk profile" },
   { id: "allocation", label: "Allocation" },
   { id: "goals", label: "Goals" },
-  { id: "move-out", label: "Move out" },
+  { id: "review", label: "Holdings review" },
   { id: "investment", label: "Investment plan" },
 ];
 
@@ -370,12 +370,12 @@ export default function PlanPage() {
         <GoalsSection />
       </div>
 
-      <div ref={section("move-out")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
+      <div ref={section("review")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
         <Card>
-          <PanelHead title="Consider to move out" action={<Badge tone="red">Tax ~up to ₹8,750</Badge>} />
+          <PanelHead title="Holdings to review" action={<Badge tone="amber">Tax-aware timing</Badge>} />
           <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65, marginTop: -6 }}>
-            Two Regular-plan funds cost ₹7,200 a year in commission. Switching them to Direct — split across the
-            ₹1.25L LTCG exemption — saves the tax and the commission.
+            These two holdings have trailed the plan's expected return path. Any change is phased around the
+            ₹1.25L annual LTCG exemption so tax doesn't erode your returns — reviewed with the KaliWealth team.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
             {moveOutFunds().map((f) => (
@@ -388,7 +388,7 @@ export default function PlanPage() {
                 <Badge tone="amber">{f.tax}</Badge>
                 <Button variant="secondary" size="sm" disabled={sentFunds[f.name]}
                   onClick={() => { void createIntent({ kind: "drift_fix", note: `Move out of ${f.name} (${f.detail})` }).then(() => setSentFunds((prev) => ({ ...prev, [f.name]: true }))).catch(() => undefined); }}>
-                  {sentFunds[f.name] ? "Sent ✓" : "Why sell it"}
+                  {sentFunds[f.name] ? "Sent ✓" : "Discuss review"}
                 </Button>
               </div>
             ))}
@@ -407,7 +407,7 @@ export default function PlanPage() {
               {sips.map((s) => (
                 <tr key={s.name}>
                   <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</td>
-                  <td className="muted">{s.folio !== "—" ? "In your portfolio" : "Direct plan"}</td>
+                  <td className="muted">{s.folio !== "—" ? "In your portfolio" : "New allocation"}</td>
                   <td className="r num"><strong>{inr(s.monthly)}/mo</strong></td>
                 </tr>
               ))}

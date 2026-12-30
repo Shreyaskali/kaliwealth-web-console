@@ -87,9 +87,9 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
           <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Your long-term money by 2046</div>
         </Card>
         <Card>
-          <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Moving to Direct plans</div>
-          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>₹7,200 <span style={{ fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>a year</span></div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Saved from your planned switches</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Portfolio return · XIRR</div>
+          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>13.8%</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Since first investment</div>
         </Card>
         <Card>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Next: your SIPs</div>

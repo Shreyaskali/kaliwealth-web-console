@@ -205,8 +205,8 @@ const INTENT_KINDS = ["step_up", "panic_hold", "drift_fix", "glidepath_stp", "gl
 type IntentKind = (typeof INTENT_KINDS)[number];
 
 const demoMessages: any[] = [
-  { id: "demo-msg-1", channel: "email", direction: "out", topic: "Switching my Regular funds to Direct", body: "Hi team, my plan suggests switching ₹6.4L from HDFC Mid-Cap Opportunities (Regular) and Mirae Asset ELSS (Regular) into Direct plans. Combined gains are around ₹1.95L. Will I owe LTCG tax if I switch everything this week?", attachment_name: null, created_at: "2026-11-22T10:15:00Z" },
-  { id: "demo-msg-2", channel: "email", direction: "in", topic: "Switching my Regular funds to Direct", body: "Hi Aarav — switch ₹4.1L this week (booking ~₹1.22L gain, within the ₹1.25L LTCG exemption, tax-free) and move the remaining ₹2.3L on April 1 in the new financial year. You avoid LTCG tax and save ₹7,200/year in Regular-plan commissions.", attachment_name: "regular-to-direct-plan.pdf", created_at: "2026-11-23T15:40:00Z" },
+  { id: "demo-msg-1", channel: "email", direction: "out", topic: "Mid-cap allocation review", body: "Hi team, my mid-cap holdings have lagged the plan return path this year. Should I rebalance now, and what would the LTCG tax impact be?", attachment_name: null, created_at: "2026-11-22T10:15:00Z" },
+  { id: "demo-msg-2", channel: "email", direction: "in", topic: "Mid-cap allocation review", body: "Hi Aarav, good question. Because these units are past 12 months, the gains qualify as LTCG and the annual ₹1.25L exemption can absorb most of the rebalance. We would phase the shift across two financial years so tax does not reduce the return you are aiming for. Nothing moves until you review and approve the plan.", attachment_name: "portfolio-review-nov.pdf", created_at: "2026-11-23T15:40:00Z" },
 ];
 
 const demoIntents: any[] = [

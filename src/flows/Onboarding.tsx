@@ -152,7 +152,7 @@ function PreviewCard() {
                 { label: "Diversification", v: 61, tone: "var(--amber-text)" },
                 { label: "Returns", v: 78, tone: "var(--ink-2)" },
                 { label: "Fund selection", v: 88, tone: "var(--ink-2)" },
-                { label: "Commission loss", v: 25, tone: "var(--red)" },
+                { label: "Cost drag", v: 25, tone: "var(--red)" },
               ].map((r) => (
                 <div key={r.label} style={{ display: "grid", gridTemplateColumns: "140px 1fr 30px", gap: 12, alignItems: "center" }}>
                   <span style={{ fontSize: 13 }}>{r.label}</span>

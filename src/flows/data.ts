@@ -309,8 +309,8 @@ const _topStocks = [
 ];
 
 const _moveOutFunds = [
-  { name: "HDFC Mid-Cap Opportunities", detail: "Mid cap · Regular plan", amount: "₹3.8 L", tax: "Tax ~up to ₹5,250" },
-  { name: "Mirae Asset ELSS Tax Saver", detail: "Large cap · Regular plan", amount: "₹2.6 L", tax: "Tax ~up to ₹3,500" },
+  { name: "HDFC Mid-Cap Opportunities", detail: "Mid cap · trailing plan return", amount: "₹3.8 L", tax: "Return review" },
+  { name: "Mirae Asset ELSS Tax Saver", detail: "Large cap · holding period check", amount: "₹2.6 L", tax: "Return review" },
 ];
 
 const _fundHouses = allocation.map((a) => ({

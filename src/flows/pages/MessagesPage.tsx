@@ -11,13 +11,13 @@ const SEED: Msg[] = [
   {
     from: "you",
     date: "Sun 22 Nov, 10:15 AM",
-    body: "Hi team, my plan suggests switching ₹6.4L from HDFC Mid-Cap Opportunities (Regular) and Mirae Asset ELSS (Regular) into Direct plans. Combined gains are around ₹1.95L. Will I owe LTCG tax if I switch everything this week?",
+    body: "Hi team, my mid-cap holdings have lagged the plan return path this year. Should I rebalance now, and what would the LTCG tax impact be?",
   },
   {
     from: "desk",
     date: "Mon 23 Nov, 3:40 PM",
-    body: "Hi Aarav, great check before switching. Your Mirae Asset ELSS units are past the 3-year lock-in, and all units across both funds qualify for Long-Term Capital Gains. Because the annual LTCG exemption is ₹1.25L per financial year, switching all ₹6.4L at once would create about ₹8,750 in tax. Instead, switch ₹4.1L this week (booking ~₹1.22L gain, completely tax-free) and move the remaining ₹2.3L on April 1 in the new financial year. You avoid LTCG tax and save ₹7,200/year in ongoing Regular plan commissions.",
-    attachment: "regular-to-direct-plan.pdf · 139 KB",
+    body: "Hi Aarav, good question. Because these units are past 12 months, the gains qualify as LTCG and the annual ₹1.25L exemption can absorb most of the rebalance. We would phase the shift across two financial years so tax does not reduce the return you are aiming for. Nothing moves until you review and approve the plan.",
+    attachment: "portfolio-review-nov.pdf · 139 KB",
   },
 ];
 
@@ -98,7 +98,7 @@ export default function MessagesPage() {
           <PanelHead title="Email the KaliWealth team" action={<Badge tone="neutral">Answered</Badge>} />
           <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
             <Field label="Topic">
-              <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Switching my Regular funds to Direct" />
+              <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Rebalancing my mid-cap holdings" />
             </Field>
             <Field label="Message">
               <Textarea value={emailBody} onChange={(e) => setEmailBody(e.target.value)} placeholder="Write your question…" style={{ minHeight: 90 }} />
