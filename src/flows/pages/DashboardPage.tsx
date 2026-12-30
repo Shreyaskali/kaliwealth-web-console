@@ -23,7 +23,7 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
         <div style={{ position: "absolute", top: -80, right: -60, width: 260, height: 260, borderRadius: "50%", background: "radial-gradient(circle, rgba(205,224,161,.5), transparent 68%)", pointerEvents: "none" }} />
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h2 style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.02em" }}>{investor.name.split(" ")[0]}, Your Plan</h2>
-          <button type="button" onClick={() => go("plan")} style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--muted)" }}>See details</button>
+          <button type="button" onClick={() => go("snapshot")} style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--muted)" }}>See details</button>
         </div>
         <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 16 }} className="kw-stats">
           {(() => {
@@ -184,7 +184,7 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 20, marginTop: 20 }} className="kw-charts">
         <Card>
-          <PanelHead title="Goals progress" action={<ViewAll label="All goals" onClick={() => go("plan")} />} />
+          <PanelHead title="Goals progress" action={<ViewAll label="All goals" onClick={() => go("goals")} />} />
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             {goals.slice(0, 3).map((g) => (
               <div key={g.label}>

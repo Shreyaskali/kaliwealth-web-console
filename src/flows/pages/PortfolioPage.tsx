@@ -109,7 +109,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
               <p style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.6, marginTop: 20 }}>
                 Costs are one input to returns. Your adviser reviews each holding on risk-adjusted performance and tax efficiency, not cost alone.
               </p>
-              <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" onClick={() => { window.location.href = "/plan"; }}>Review plan</Button></div>
+              <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" onClick={() => { window.location.href = "/snapshot"; }}>Review plan</Button></div>
             </Card>
           </div>}
 
