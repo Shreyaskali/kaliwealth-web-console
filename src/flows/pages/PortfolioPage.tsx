@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  BarsChart, Button, Card, DonutChart, Icon, PanelHead, SearchInput, Segmented, SmoothChart,
+  BarsChart, Button, Card, DonutChart, Icon, PanelHead, SearchInput, Segmented, Select, SmoothChart,
   StatCard, StatusBadge, Table, PageHeader, Badge, Progress, KvRows,
 } from "../../components";
-import { allocation, fundHouses, holdings, inrL, reportFiles, reports, sectorAlloc, series, sipMonths, sips, topStocks } from "../data";
+import { allocation, dataSource, fundHouses, holdings, inrL, reportFiles, reportSources, reports, sectorAlloc, series, sipMonths, sips, topStocks } from "../data";
 import { isDemoMode } from "../data";
 import { fetchReportUrl } from "../../lib/api";
 
@@ -11,11 +11,15 @@ type View = "holdings" | "reports";
 
 export default function PortfolioPage({ initial = "holdings" }: { initial?: View }) {
   const [view, setView] = useState<View>(initial);
+  const [reportSource, setReportSource] = useState<"investwell" | "custom_pipeline">(dataSource);
+  useEffect(() => { setReportSource(dataSource); }, [dataSource]);
   const [query, setQuery] = useState("");
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return holdings.filter((h) => !q || `${h.name} ${h.amc}`.toLowerCase().includes(q));
   }, [query]);
+  const visibleReports = reports.filter((r) => (reportSources[r.month] ?? "investwell") === reportSource);
+  const visibleReportFiles = reportFiles.filter((f: any) => (f.source ?? "investwell") === reportSource);
 
   return (
     <div>
@@ -165,7 +169,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
               <Table>
                 <thead><tr><th>Month</th><th className="r">Value</th><th className="r">Invested</th><th className="r">Gain</th><th className="r">XIRR</th></tr></thead>
                 <tbody>
-                  {reports.map((r) => (
+                  {visibleReports.map((r) => (
                     <tr key={r.month}>
                       <td><strong>{r.month}</strong></td>
                       <td className="r num"><strong>{inrL(r.value * 100000 / 100000)}</strong></td>
@@ -179,9 +183,14 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             </Card>
 
             <Card>
-              <PanelHead title="Statement PDFs" />
+              <PanelHead title="Statement PDFs" action={
+                <Select aria-label="Report source" value={reportSource} onChange={(e) => setReportSource(e.target.value as "investwell" | "custom_pipeline")} style={{ height: 32, width: 180, fontSize: 12.5 }}>
+                  <option value="investwell">InvestWell reports</option>
+                  <option value="custom_pipeline">Custom reports</option>
+                </Select>
+              } />
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {reportFiles.map((f) => (
+                {visibleReportFiles.map((f: any) => (
                   <div key={f.name} style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <span style={{ width: 36, height: 36, borderRadius: 9, background: "var(--lime-soft)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       {Icon.file({ size: 16 })}
@@ -190,13 +199,22 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                       <div style={{ fontSize: 13, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</div>
                       <div className="muted" style={{ fontSize: 11.5 }}>{f.month} · {f.size}</div>
                     </div>
-                    <Button variant="secondary" size="sm" icon={Icon.download({ size: 14 })} onClick={() => { void fetchReportUrl((f as any).id).then((u) => { if (u) window.open(u, "_blank"); }); }}>Open</Button>
+                    <Button variant="secondary" size="sm" icon={Icon.download({ size: 14 })} onClick={() => { void fetchReportUrl(f.id).then((u) => { if (u) window.open(u, "_blank"); }); }}>Open</Button>
                   </div>
                 ))}
+                {visibleReportFiles.length === 0 && (
+                  <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>
+                    {reportSource === "custom_pipeline"
+                      ? "No custom-pipeline reports published for your account yet. Your adviser publishes these after each registrar mailback."
+                      : "No InvestWell statements on file for your account yet."}
+                  </p>
+                )}
               </div>
-              <p style={{ fontSize: 12, color: "var(--faint)", marginTop: 16, lineHeight: 1.6 }}>
-                PDFs open via secure signed links.
-              </p>
+              {visibleReportFiles.length > 0 && (
+                <p style={{ fontSize: 12, color: "var(--faint)", marginTop: 16, lineHeight: 1.6 }}>
+                  PDFs open via secure signed links.
+                </p>
+              )}
             </Card>
           </div>
 

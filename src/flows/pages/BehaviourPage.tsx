@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import {
-  Badge, Button, Card, DropdownMenu, Field, Icon, InfoBanner, Input, PanelHead,
+  Badge, BarsChart, Button, Card, DropdownMenu, Field, Icon, InfoBanner, Input, PanelHead,
   Segmented, Select, StatCard, StatusBadge, Table, PageHeader, Tabs, Textarea,
 } from "../../components";
 import { createIntent, fetchIntents, type Intent, type IntentKind } from "../../lib/api";
-import { decisions as fixtureDecisions, isDemoMode, journalNotes, orders, spends, subscriptions, triggers } from "../data";
+import { decisions as fixtureDecisions, isDemoMode, journalNotes, orders, spends, statementAnalysis, subscriptions, triggers } from "../data";
 const KIND_LABEL: Record<IntentKind, string> = {
   step_up: "Step up SIP",
   panic_hold: "Panic brake — hold",
@@ -272,9 +272,12 @@ export function OrdersPage() {
 }
 
 export function SpendsPage() {
-  const [mode, setMode] = useState<"leaks" | "subs">("leaks");
+  const [mode, setMode] = useState<"summary" | "ledger">("summary");
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const { add } = useIntents();
+  const st = isDemoMode ? null : statementAnalysis;
+  const sum = st?.summary ?? {};
+  const inr = (v: number) => `₹${Math.round(Number(v ?? 0)).toLocaleString("en-IN")}`;
 
   async function review(name: string) {
     try {
@@ -283,68 +286,158 @@ export function SpendsPage() {
     } catch { /* leave button enabled */ }
   }
 
-  return (
-    <div>
-      <PageHeader
-        title="Spends"
-        actions={<Segmented value={mode} onChange={setMode} options={[
-          { key: "leaks", label: "Leak detector" },
-          { key: "subs", label: "Subscriptions" },
-        ]} />}
-      />
-      {mode === "leaks" ? (
-        <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 16 }} className="kw-stats">
-            <StatCard icon={Icon.chart({ size: 16 })} label="Spends this month" value="₹82,000" deltaLabel="vs ₹86,200 in Nov" />
-            <StatCard icon={Icon.alert({ size: 16 })} label="Likely leaks" value="₹9,840" tint="amber" deltaLabel="food delivery — 12 hits" />
-            <StatCard icon={Icon.repeat({ size: 16 })} label="Subscriptions" value="₹1,227" deltaLabel="5 active" tint="paper" />
-            <StatCard icon={Icon.trend({ size: 16 })} label="Left to invest" value={isDemoMode ? "₹79,000" : "—"} tint="slate" deltaLabel="after spends + EMI" />
-          </div>
-          <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
+  if (isDemoMode) {
+    return (
+      <div>
+        <PageHeader title="Spends" actions={<Segmented value={mode} onChange={setMode} options={[
+          { key: "summary", label: "Leak detector" },
+          { key: "ledger", label: "Subscriptions" },
+        ]} />} />
+        {mode === "summary" ? (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 16 }} className="kw-stats">
+              <StatCard icon={Icon.chart({ size: 16 })} label="Spends this month" value="₹82,000" deltaLabel="vs ₹86,200 in Nov" />
+              <StatCard icon={Icon.alert({ size: 16 })} label="Likely leaks" value="₹9,840" tint="amber" deltaLabel="food delivery — 12 hits" />
+              <StatCard icon={Icon.repeat({ size: 16 })} label="Subscriptions" value="₹1,227" deltaLabel="5 active" tint="paper" />
+              <StatCard icon={Icon.trend({ size: 16 })} label="Left to invest" value="₹79,000" tint="slate" deltaLabel="after spends + EMI" />
+            </div>
+            <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
+              <div style={{ padding: "20px 24px 12px" }}>
+                <PanelHead title="Where money quietly leaves" />
+              </div>
+              <Table>
+                <thead><tr><th>Category</th><th>Detail</th><th className="r">December</th><th>Status</th></tr></thead>
+                <tbody>
+                  {spends().map((s) => (
+                    <tr key={s.merchant}>
+                      <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.merchant}</td>
+                      <td className="muted">{s.detail}</td>
+                      <td className="r num"><strong>{s.amount}</strong></td>
+                      <td><StatusBadge status={s.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+          </>
+        ) : (
+          <Card pad={false} style={{ overflow: "hidden" }}>
             <div style={{ padding: "20px 24px 12px" }}>
-              <PanelHead title="Where money quietly leaves" />
+              <PanelHead title="Active subscriptions" />
             </div>
             <Table>
-              <thead><tr><th>Category</th><th>Detail</th><th className="r">December</th><th>Status</th></tr></thead>
+              <thead><tr><th>Subscription</th><th className="r">Monthly</th><th>Status</th><th /></tr></thead>
               <tbody>
-                {spends().map((s) => (
-                  <tr key={s.merchant}>
-                    <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.merchant}</td>
-                    <td className="muted">{s.detail}</td>
+                {subscriptions().map((s) => (
+                  <tr key={s.name}>
+                    <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</td>
                     <td className="r num"><strong>{s.amount}</strong></td>
                     <td><StatusBadge status={s.status} /></td>
+                    <td className="r">
+                      <Button variant="ghost" size="sm" disabled={sent[s.name]} onClick={() => void review(s.name)}>
+                        {sent[s.name] ? "Sent ✓" : "Review"}
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           </Card>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Spends"
+        actions={<Segmented value={mode} onChange={setMode} options={[
+          { key: "summary", label: "Summary" },
+          { key: "ledger", label: "Detailed ledger" },
+        ]} />}
+      />
+      {!st ? (
+        <Card>
+          <PanelHead title="Spend analysis" />
+          <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65 }}>
+            No analysed bank statement yet. Once your statement is processed, your income, spending categories and transaction ledger appear here.
+          </p>
+        </Card>
+      ) : (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 16 }} className="kw-stats">
+            <StatCard icon={Icon.chart({ size: 16 })} label="Avg monthly spend" value={inr(sum.avg_monthly_spend)} deltaLabel="per month" />
+            <StatCard icon={Icon.wallet({ size: 16 })} label="Total spend" value={inr(sum.spend)} tint="paper" deltaLabel={`${sum.months ?? "—"} months · ${st.transaction_count ?? "—"} transactions`} />
+            <StatCard icon={Icon.trend({ size: 16 })} label="Savings rate" value={sum.savings_rate_pct != null ? `${sum.savings_rate_pct}%` : "—"} deltaLabel={sum.avg_monthly_income != null ? `avg income ${inr(sum.avg_monthly_income)}` : undefined} />
+            <StatCard icon={Icon.repeat({ size: 16 })} label="Avg monthly EMI" value={inr(sum.avg_monthly_emi)} tint="slate" deltaLabel={sum.loan_emi != null ? `${inr(sum.loan_emi)} over period` : undefined} />
+          </div>
+
+          {mode === "summary" ? (
+            <>
+              <Card style={{ marginTop: 20 }}>
+                <PanelHead title="Monthly spending" sub={`${String(st.bank ?? "").toUpperCase()} ${st.account_masked ?? ""} · ${st.period?.from ?? ""} to ${st.period?.to ?? ""}`} />
+                <BarsChart data={(st.monthly ?? []).map((m: any) => ({ label: m.month, value: m.spend }))} format={inr} highlightIndex={(st.monthly ?? []).length - 1} />
+              </Card>
+              <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
+                <div style={{ padding: "18px 20px 10px" }}><PanelHead title="Spending by category" /></div>
+                <Table>
+                  <thead><tr><th>Category</th><th className="r">Transactions</th><th className="r">Share</th><th className="r">Amount</th></tr></thead>
+                  <tbody>
+                    {(st.categories ?? []).map((c: any) => (
+                      <tr key={c.category}>
+                        <td style={{ fontWeight: 500, fontSize: 12.5 }}>{c.category}</td>
+                        <td className="r num muted">{c.count}</td>
+                        <td className="r num muted">{c.pct}%</td>
+                        <td className="r num"><strong>{inr(c.out)}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card>
+            </>
+          ) : (
+            <>
+              <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
+                <div style={{ padding: "18px 20px 10px" }}>
+                  <PanelHead title="Major transactions" sub={`${(st.big_transactions ?? []).length} largest debits from ${st.transaction_count ?? "—"} analysed transactions`} />
+                </div>
+                <Table>
+                  <thead><tr><th>Date</th><th>Description</th><th>Category</th><th className="r">Amount</th></tr></thead>
+                  <tbody>
+                    {(st.big_transactions ?? []).map((t: any, i: number) => (
+                      <tr key={`${t.date}-${i}`}>
+                        <td className="muted num">{t.date}</td>
+                        <td style={{ fontSize: 12.5 }}>{t.description}</td>
+                        <td><Badge tone="neutral">{t.category}</Badge></td>
+                        <td className="r num"><strong>{inr(t.amount)}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card>
+              <Card pad={false} style={{ overflow: "hidden", marginTop: 20 }}>
+                <div style={{ padding: "18px 20px 10px" }}><PanelHead title="Recurring debits" /></div>
+                <Table>
+                  <thead><tr><th>Merchant / label</th><th>Type</th><th className="r">Count</th><th className="r">Typical amount</th></tr></thead>
+                  <tbody>
+                    {(st.recurring ?? []).map((r: any, i: number) => (
+                      <tr key={`${r.label}-${i}`}>
+                        <td style={{ fontWeight: 500, fontSize: 12.5 }}>{r.label}</td>
+                        <td><Badge tone={r.kind === "emi" ? "amber" : "neutral"}>{r.kind}</Badge></td>
+                        <td className="r num muted">{r.count}</td>
+                        <td className="r num"><strong>{inr(r.amount)}</strong></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </Card>
+            </>
+          )}
           <div style={{ marginTop: 20 }}>
-            <InfoBanner>Bank/UPI alerts are read on-device to detect spends. Raw messages never leave your phone — only amounts, merchants and dates are kept, locally.</InfoBanner>
+            <InfoBanner>Spend figures come from your analysed {String(st.bank ?? "").toUpperCase()} statement ({st.period?.from} to {st.period?.to}). The ledger lists major transactions and recurring debits; category totals cover all {st.transaction_count ?? "—"} transactions.</InfoBanner>
           </div>
         </>
-      ) : (
-        <Card pad={false} style={{ overflow: "hidden" }}>
-          <div style={{ padding: "20px 24px 12px" }}>
-            <PanelHead title="Active subscriptions" />
-          </div>
-          <Table>
-            <thead><tr><th>Subscription</th><th className="r">Monthly</th><th>Status</th><th /></tr></thead>
-            <tbody>
-              {subscriptions().map((s) => (
-                <tr key={s.name}>
-                  <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</td>
-                  <td className="r num"><strong>{s.amount}</strong></td>
-                  <td><StatusBadge status={s.status} /></td>
-                  <td className="r">
-                    <Button variant="ghost" size="sm" disabled={sent[s.name]} onClick={() => void review(s.name)}>
-                      {sent[s.name] ? "Sent ✓" : "Review"}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
       )}
     </div>
   );

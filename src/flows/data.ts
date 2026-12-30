@@ -83,6 +83,9 @@ export let sipMonths = [
 ];
 
 export let reports: { month: string; value: number; invested: number; gain: number; xirr: string }[] = [];
+export let reportSources: Record<string, string> = {};
+export let dataSource: "investwell" | "custom_pipeline" = "investwell";
+export let statementAnalysis: any = null;
 
 export let reportFiles = [
   { id: "rf-1", name: "KaliWealth Portfolio Nov 2026.pdf", month: "Nov 2026", size: "248 KB", kind: "Statement" },
@@ -211,6 +214,12 @@ export function applyOverview(o: any): void {
       gain: r.gain != null ? Number(r.gain) : 0,
       xirr: r.xirr != null ? `${r.xirr.toFixed(1)}%` : "—",
     }));
+    reportSources = Object.fromEntries(
+      o.reports.map((r: any) => [monthLabel(r.report_month), r.source === "custom_pipeline" ? "custom_pipeline" : "investwell"])
+    );
+  }
+  if (o.statement?.result) {
+    statementAnalysis = { ...o.statement.result, bank: o.statement.bank, completed_at: o.statement.completed_at };
   }
   const latest = o.latestReport;
   if (latest?.holdings?.length) {
@@ -272,7 +281,9 @@ export function applyOverview(o: any): void {
       name: f.file_name || f.r2_key, month: monthLabel(f.report_month),
       size: f.size_bytes ? `${Math.round(f.size_bytes / 1024)} KB` : "—",
       kind: f.kind || "Statement",
+      source: f.source === "custom_pipeline" ? "custom_pipeline" : "investwell",
     }));
+    dataSource = reportFiles.some((f: any) => f.source === "custom_pipeline") ? "custom_pipeline" : "investwell";
   }
   if (Array.isArray(o.capitalGains)) {
     taxLots = o.capitalGains.map((l: any) => ({
@@ -337,7 +348,8 @@ export const fundHouses = () => isDemoMode ? _fundHouses : allocation.map((a) =>
 export function clearFixturesForProduction(): void {
   if (isDemoMode) return;
   series = []; allocation = []; holdings = []; sips = []; sipMonths = [];
-  reports = []; reportFiles = []; goals = []; windfalls = []; taxLots = []; documents = [];
+  reports = []; reportSources = {}; dataSource = "investwell"; statementAnalysis = null;
+  reportFiles = []; goals = []; windfalls = []; taxLots = []; documents = [];
   snapshot = {
     ...snapshot,
     monthlyIncome: 0, monthlyExpenses: 0, monthlyEmi: 0, leftToInvest: 0,

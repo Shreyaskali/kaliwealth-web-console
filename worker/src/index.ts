@@ -69,7 +69,7 @@ async function buildOverview(env: Env, authUserId: string) {
   const client = clients[0];
   if (!client) throw new Error("NO_CLIENT");
   const cid = client.id;
-  const [snapshots, goalsByClient, reports, reportFiles, documents, sipBooks, capGains, windfalls] = await Promise.all([
+  const [snapshots, goalsByClient, reports, reportFiles, documents, sipBooks, capGains, windfalls, statements] = await Promise.all([
     sbGet<any>(env, "snapshots", `select=*&snapshot_client_id=eq.${cid}&order=created_at.desc&limit=1`),
     Promise.resolve([] as any[]),
     sbGet<any>(env, "client_monthly_reports", `select=*&snapshot_client_id=eq.${cid}&order=report_month.desc`),
@@ -78,6 +78,7 @@ async function buildOverview(env: Env, authUserId: string) {
     sbGet<any>(env, "client_sip_books", `select=*&snapshot_client_id=eq.${cid}&order=as_of.desc&limit=1`),
     sbGet<any>(env, "client_capital_gains", `select=id,snapshot_client_id,fy,scheme,term,sell_amount,taxable_gain,actual_gain,sell_date&snapshot_client_id=eq.${cid}&order=sell_date.desc&limit=200`),
     sbGet<any>(env, "windfall_allocations", `select=*&snapshot_client_id=eq.${cid}&order=created_at.desc`),
+    sbGet<any>(env, "client_statement_uploads", `select=id,snapshot_client_id,bank,file_name,status,result,uploaded_at,completed_at&snapshot_client_id=eq.${cid}&status=eq.ready&order=completed_at.desc&limit=3`),
   ]);
   const goals = snapshots[0]
     ? await sbGet<any>(env, "goals", `select=*&snapshot_id=eq.${snapshots[0].id}&order=priority_order.asc`)
@@ -91,9 +92,15 @@ async function buildOverview(env: Env, authUserId: string) {
     snapshot: snapshots[0] ?? null,
     goals,
     latestReport: reports[0] ?? null,
-    reports, reportFiles, documents,
+    reports: reports.map((r: any) => ({ ...r, source: r.source === "custom_pipeline" ? "custom_pipeline" : "investwell" })),
+    reportFiles: reportFiles.map((f: any) => ({
+      ...f,
+      source: /-\d{4}-\d{2}-\d{2}-portfolio\.pdf$|capital-gains/i.test(String(f.file_name ?? "")) ? "custom_pipeline" : "investwell",
+    })),
+    documents,
     sipBook: sipBooks[0] ?? null,
     capitalGains: capGains, windfalls,
+    statement: statements[0] ?? null,
   };
 }
 
