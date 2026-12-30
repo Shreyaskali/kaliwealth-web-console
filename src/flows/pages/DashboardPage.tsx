@@ -164,7 +164,7 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
                 <tr key={s.name}>
                   <td>
                     <div style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</div>
-                    <div className="muted" style={{ fontSize: 11.5 }}>SIP · {s.day}th</div>
+                    <div className="muted" style={{ fontSize: 11.5 }}>{s.day > 0 ? `SIP · ${s.day}th` : "SIP"}</div>
                   </td>
                   <td className="r num"><strong>₹{s.monthly.toLocaleString("en-IN")}</strong></td>
                   <td><StatusBadge status={s.status} /></td>

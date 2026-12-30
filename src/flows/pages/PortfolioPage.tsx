@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Button, Card, DonutChart, Icon, PanelHead, SearchInput, Segmented, SmoothChart,
+  BarsChart, Button, Card, DonutChart, Icon, PanelHead, SearchInput, Segmented, SmoothChart,
   StatCard, StatusBadge, Table, PageHeader, Badge, Progress, KvRows,
 } from "../../components";
 import { allocation, fundHouses, holdings, inrL, reportFiles, reports, sectorAlloc, series, sipMonths, sips, topStocks } from "../data";
@@ -195,14 +195,14 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                 ))}
               </div>
               <p style={{ fontSize: 12, color: "var(--faint)", marginTop: 16, lineHeight: 1.6 }}>
-                PDFs open via signed links (report-access worker) once wired.
+                PDFs open via secure signed links.
               </p>
             </Card>
           </div>
 
           {sips.length > 0 ? <Card style={{ marginTop: 20 }}>
             <PanelHead title="SIP book" period />
-            <SmoothChart
+            <BarsChart
               data={sipMonths.map((m) => ({ label: m.label, value: m.total }))}
               format={(v) => `₹${v.toLocaleString("en-IN")}`}
               highlightIndex={sipMonths.length - 1}
@@ -216,7 +216,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                     <td style={{ fontWeight: 500, fontSize: 12.5 }}>{s.name}</td>
                     <td className="muted num">{s.folio}</td>
                     <td className="r num"><strong>₹{s.monthly.toLocaleString("en-IN")}</strong></td>
-                    <td className="muted">{s.day}th</td>
+                    <td className="muted">{s.day > 0 ? `${s.day}th` : "—"}</td>
                     <td className="muted">{s.last}</td>
                     <td><StatusBadge status={s.status} /></td>
                   </tr>
