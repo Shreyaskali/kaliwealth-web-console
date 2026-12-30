@@ -8,13 +8,14 @@ import { DocumentsPage, TaxPage } from "./pages/RecordsPage";
 import SettingsPage from "./pages/SettingsPage";
 import ResearchPage from "./pages/ResearchPage";
 import MessagesPage from "./pages/MessagesPage";
+import NotificationsPage from "./pages/NotificationsPage";
 import { investor, applyOverview } from "./data";
 import { fetchOverview } from "../lib/api";
 
 type PageId =
   | "dashboard" | "holdings" | "reports" | "tax"
   | "plan" | "journal" | "orders" | "spends"
-  | "documents" | "settings" | "research" | "messages";
+  | "documents" | "settings" | "research" | "messages" | "notifications";
 
 const TITLES: Record<PageId, string> = {
   dashboard: "Dashboard",
@@ -29,6 +30,7 @@ const TITLES: Record<PageId, string> = {
   settings: "Settings",
   research: "Research",
   messages: "Messages",
+  notifications: "Notifications",
 };
 
 /**
@@ -50,6 +52,7 @@ export const PAGE_PATHS: Record<PageId, string> = {
   settings: "/settings",
   research: "/research",
   messages: "/messages",
+  notifications: "/notifications",
 };
 
 export function pageFromPath(path: string): PageId {
@@ -78,20 +81,32 @@ export default function ConsoleFlow({
   const page = controlledPage ?? internalPage;
   const setPage = (p: PageId) => { setInternalPage(p); onPageChange?.(p); };
   const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
 
   function go(id: string) {
-    if (id === "notif") { setPage("settings"); return; }
-    if (id in TITLES) setPage(id as PageId);
+    const resolved = id === "notif" ? "notifications" : id;
+    if (Object.prototype.hasOwnProperty.call(TITLES, resolved)) setPage(resolved as PageId);
   }
 
+  const matches = (Object.entries(TITLES) as [PageId, string][])
+    .filter(([id, title]) => !search.trim() || title.toLowerCase().includes(search.trim().toLowerCase()) || id.includes(search.trim().toLowerCase()))
+    .slice(0, 8);
+
   function submitSearch() {
-    const q = search.trim().toLowerCase();
-    if (!q) return;
-    const hit = (Object.keys(TITLES) as PageId[]).find(
-      (p) => TITLES[p].toLowerCase().includes(q) || p.includes(q)
-    );
-    if (hit) { setPage(hit); setSearch(""); }
+    if (matches.length) { setPage(matches[0][0]); setSearch(""); setSearchOpen(false); }
   }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "228px minmax(0,1fr)", alignItems: "start", minHeight: "100vh" }} className="kw-console">
@@ -139,8 +154,11 @@ export default function ConsoleFlow({
         <Topbar
           crumb={["Console", TITLES[page]]}
           search={search}
-          onSearch={setSearch}
+          onSearch={(v) => { setSearch(v); setSearchOpen(true); }}
           onSearchSubmit={submitSearch}
+          searchOpen={searchOpen}
+          searchMatches={matches}
+          onPickSearch={(p: string) => { if (p && p !== "__close__") { setPage(p as PageId); setSearch(""); } setSearchOpen(false); }}
           avatarName={investor.name}
           avatarEmail={investor.email}
           onProfile={() => go("settings")}
@@ -183,6 +201,7 @@ export default function ConsoleFlow({
           {page === "research" && <ResearchPage />}
           {page === "messages" && <MessagesPage />}
           {page === "settings" && <SettingsPage />}
+          {page === "notifications" && <NotificationsPage go={go} />}
           <p style={{ fontSize: 11.5, color: "var(--faint)", lineHeight: 1.65, maxWidth: "80ch", marginTop: 18 }}>
             Mutual fund investments are subject to market risks — please read all scheme-related documents carefully. Past performance is not indicative of future returns.
           </p>

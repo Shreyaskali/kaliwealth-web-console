@@ -205,3 +205,15 @@ export async function fetchDocumentUrl(id: string): Promise<string | null> {
   const d = (await res.json().catch(() => ({}))) as { url?: string | null };
   return d.url ?? null;
 }
+
+export type Notice = {
+  id: string; title: string; body: string; level: string; status: string;
+  target: string | null; created_at: string;
+};
+
+export async function fetchNotifications(): Promise<Notice[]> {
+  const res = await fetch("/api/me/notifications", { credentials: "include" });
+  if (!res.ok) throw new Error(await parseError(res));
+  const d = (await res.json()) as { notifications: Notice[] };
+  return d.notifications ?? [];
+}

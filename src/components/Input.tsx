@@ -63,33 +63,77 @@ export function SearchInput({ value, onChange, placeholder = "Search…", style 
   );
 }
 
-export function TopSearch({ value, onChange, onSubmit }: {
+export function TopSearch({
+  value, onChange, onSubmit, open = false, matches = [], onPick,
+}: {
   value: string; onChange: (v: string) => void; onSubmit?: () => void;
+  open?: boolean;
+  matches?: [string, string][];
+  onPick?: (id: string) => void;
 }) {
   return (
-    <form
-      onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}
-      style={{ position: "relative", width: 280 }}
-      role="search"
-    >
-      <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--faint)", display: "flex" }}>
-        {Icon.search({ size: 14 })}
-      </span>
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Search…"
-        aria-label="Search"
-        style={{ ...inputStyle, height: 34, paddingLeft: 32, paddingRight: 44, fontSize: 13, background: "rgba(255,255,255,.55)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
-        onFocus={focusRing}
-        onBlur={blurRing}
-      />
-      <span className="kbd" style={{
-        position: "absolute", right: 9, top: "50%", transform: "translateY(-50%)",
-        fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--faint)",
-        border: "1px solid var(--line-2)", borderRadius: 5, padding: "2px 5px", background: "var(--paper)",
-      }}>⌘K</span>
-    </form>
+    <div style={{ position: "relative", width: 280 }}>
+      <form
+        onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }}
+        style={{ position: "relative" }}
+        role="search"
+      >
+        <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--faint)", display: "flex" }}>
+          {Icon.search({ size: 14 })}
+        </span>
+        <input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={() => onChange(value)}
+          placeholder="Search pages (⌘K)…"
+          aria-label="Search"
+          aria-expanded={open}
+          style={{ ...inputStyle, height: 34, paddingLeft: 32, paddingRight: 44, fontSize: 13, background: "rgba(255,255,255,.55)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}
+          onFocusCapture={focusRing}
+          onBlur={blurRing}
+        />
+        <button
+          type="button"
+          onClick={() => { const input = (document.querySelector('input[aria-label="Search"]') as HTMLInputElement | null); input?.focus(); }}
+          aria-label="Open search"
+          className="kbd"
+          style={{
+            position: "absolute", right: 9, top: "50%", transform: "translateY(-50%)",
+            fontFamily: "var(--mono)", fontSize: 9.5, color: "var(--faint)",
+            border: "1px solid var(--line-2)", borderRadius: 5, padding: "2px 5px", background: "var(--paper)", cursor: "pointer",
+          }}>⌘K</button>
+      </form>
+      {open && matches.length > 0 && (
+        <>
+          <div style={{ position: "fixed", inset: 0, zIndex: 40 }} onMouseDown={() => onPick?.("")} />
+          <div role="listbox" aria-label="Pages" style={{
+            position: "absolute", right: 0, top: "calc(100% + 6px)", width: 280, zIndex: 41,
+            background: "rgba(255,255,255,.92)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)",
+            border: "1px solid var(--line-2)", borderRadius: 10, boxShadow: "var(--shadow-pop)", padding: 5,
+          }}>
+            {matches.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(e) => { e.preventDefault(); onPick?.(id); }}
+                style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%",
+                  padding: "8px 11px", borderRadius: 7, border: "none", background: "none",
+                  fontSize: 13, color: "var(--ink-2)", textAlign: "left", cursor: "pointer",
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "var(--lime-tint)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "none"; }}
+              >
+                {label}
+                <span style={{ fontSize: 11, color: "var(--faint)" }}>↵</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

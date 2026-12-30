@@ -565,6 +565,46 @@ function timingSafe(a: string, b: string): boolean {
   return r === 0;
 }
 
+/* ---------- Notifications (derived from live data + intents) ---------- */
+
+app.get("/api/me/notifications", async (c) => {
+  const env = c.env as Env;
+  const user = await requireUser(c);
+  if (user instanceof Response) return user;
+  if (demoEnabled(env)) {
+    return c.json({ notifications: [
+      { id: "n1", title: "SIP debit due on the 20th", body: "HDFC Mid-Cap Opportunities ₹10,000 did not debit in December. Check your bank mandate.", level: "warn", status: "Pending", target: "reports", created_at: "2026-12-20T09:00:00Z" },
+      { id: "n2", title: "Order waiting for your BSE 2FA", body: "ORD-7418 · Quant Small Cap XSIP ₹8,000 is awaiting your authorisation.", level: "warn", status: "Pending", target: "orders", created_at: "2026-12-12T11:00:00Z" },
+      { id: "n3", title: "Monthly portfolio report ready", body: "Your November 2026 statement has been imported and is ready to view.", level: "info", status: "Completed", target: "reports", created_at: "2026-12-05T10:00:00Z" },
+    ] });
+  }
+  if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
+  const cid = await resolveClientId(env, user.id);
+  if (!cid) return c.json({ error: "No investor profile linked" }, 404);
+  const [intents, files] = await Promise.all([
+    sbGet<any>(env, "client_behaviour_actions", `select=id,kind,note,status,created_at&snapshot_client_id=eq.${cid}&order=created_at.desc&limit=10`).catch(() => [] as any[]),
+    sbGet<any>(env, "client_report_files", `select=id,file_name,report_month,uploaded_at&snapshot_client_id=eq.${cid}&order=uploaded_at.desc&limit=3`).catch(() => [] as any[]),
+  ]);
+  const out: any[] = files.map((f) => ({
+    id: `report-${f.id}`, title: "Monthly report ready",
+    body: `${f.file_name || "Your statement"} is available to view.`,
+    level: "info", status: "Completed", target: "reports", created_at: f.uploaded_at,
+  }));
+  for (const it of intents) {
+    out.push({
+      id: `intent-${it.id}`,
+      title: `Intent: ${String(it.kind).replace(/_/g, " ")}`,
+      body: it.note || "Sent to the KaliWealth team for review.",
+      level: it.status === "proposed" ? "warn" : "info",
+      status: it.status === "proposed" ? "Pending" : it.status === "actioned" ? "Completed" : "Partial",
+      target: "journal",
+      created_at: it.created_at,
+    });
+  }
+  out.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  return c.json({ notifications: out });
+});
+
 app.get("/api/me/reports/:id/url", async (c) => {
   const env = c.env as Env;
   const user = await requireUser(c);

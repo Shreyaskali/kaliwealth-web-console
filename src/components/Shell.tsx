@@ -120,12 +120,15 @@ export function UserFooter({ name, email, actions }: { name: string; email: stri
 /* ---------- Topbar ---------- */
 
 export function Topbar({
-  crumb, search, onSearch, onSearchSubmit, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
+  crumb, search, onSearch, onSearchSubmit, searchOpen, searchMatches, onPickSearch, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
 }: {
   crumb: string[];
   search: string;
   onSearch: (v: string) => void;
   onSearchSubmit?: () => void;
+  searchOpen?: boolean;
+  searchMatches?: [string, string][];
+  onPickSearch?: (id: string) => void;
   rightChip?: ReactNode;
   avatarName?: string;
   avatarEmail?: string;
@@ -156,7 +159,7 @@ export function Topbar({
           ))}
         </div>
         <div style={{ marginLeft: "auto" }}>
-          <TopSearch value={search} onChange={onSearch} onSubmit={onSearchSubmit} />
+          <TopSearch value={search} onChange={onSearch} onSubmit={onSearchSubmit} open={searchOpen} matches={searchMatches} onPick={onPickSearch} />
         </div>
         {rightChip}
         {shortcut}
