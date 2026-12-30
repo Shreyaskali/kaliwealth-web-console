@@ -139,7 +139,7 @@ export default function ConsoleFlow({
           ] },
           { label: "General", items: [
             { id: "documents", label: "Documents", icon: Icon.folder({ size: 16 }) },
-            { id: "notif", label: "Notifications", icon: Icon.bell({ size: 16 }), badge: "2" },
+            { id: "notifications", label: "Notifications", icon: Icon.bell({ size: 16 }), badge: "2" },
             { id: "settings", label: "Settings", icon: Icon.settings({ size: 16 }) },
             { id: "research", label: "Research", icon: Icon.search({ size: 16 }) },
             { id: "messages", label: "Messages", icon: Icon.plan({ size: 16 }) },
@@ -156,6 +156,7 @@ export default function ConsoleFlow({
           search={search}
           onSearch={(v) => { setSearch(v); setSearchOpen(true); }}
           onSearchSubmit={submitSearch}
+          onNotifications={() => setPage("notifications")}
           searchOpen={searchOpen}
           searchMatches={matches}
           onPickSearch={(p: string) => { if (p && p !== "__close__") { setPage(p as PageId); setSearch(""); } setSearchOpen(false); }}
@@ -166,7 +167,8 @@ export default function ConsoleFlow({
           shortcut={
             <button
               type="button"
-              onClick={() => go("orders")}
+              onClick={() => setPage("orders")}
+              aria-label="Orders shortcut"
               style={{
                 display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 13px",
                 borderRadius: 8, border: "1px solid rgba(255,255,255,.65)", background: "rgba(255,255,255,.55)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",

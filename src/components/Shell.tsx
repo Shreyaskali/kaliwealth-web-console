@@ -120,7 +120,7 @@ export function UserFooter({ name, email, actions }: { name: string; email: stri
 /* ---------- Topbar ---------- */
 
 export function Topbar({
-  crumb, search, onSearch, onSearchSubmit, searchOpen, searchMatches, onPickSearch, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
+  crumb, search, onSearch, onSearchSubmit, searchOpen, searchMatches, onPickSearch, onNotifications, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
 }: {
   crumb: string[];
   search: string;
@@ -129,6 +129,7 @@ export function Topbar({
   searchOpen?: boolean;
   searchMatches?: [string, string][];
   onPickSearch?: (id: string) => void;
+  onNotifications?: () => void;
   rightChip?: ReactNode;
   avatarName?: string;
   avatarEmail?: string;
@@ -166,6 +167,7 @@ export function Topbar({
         <button
           type="button"
           aria-label="Notifications"
+          onClick={onNotifications}
           style={{
             width: 34, height: 34, borderRadius: 8, border: "1px solid rgba(255,255,255,.65)",
             background: "rgba(255,255,255,.55)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", color: "var(--muted)",
