@@ -633,7 +633,8 @@ app.get("/api/research/funds", async (c) => {
     // name is the regular (commission-bearing) plan; DIRECT plans are excluded.
     const funds = master
       .filter((m: any) => m.scheme_name && /regular plan/i.test(String(m.scheme_name)) && !/\bdirect\b/i.test(String(m.scheme_name)))
-      // One row per unique scheme name (dedupe IDCW / option variants)
+      // Growth options only (one row per scheme), direct plans excluded
+      .filter((m: any) => /growth/i.test(String(m.scheme_name)))
       .filter((m: any, i: number, all: any[]) => all.findIndex((o: any) => o.scheme_name === m.scheme_name) === i)
       .slice(0, 60)
       .map((m: any) => ({
