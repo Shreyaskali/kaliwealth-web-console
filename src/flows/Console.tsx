@@ -14,7 +14,7 @@ import { fetchOverview } from "../lib/api";
 
 type PageId =
   | "dashboard" | "holdings" | "reports" | "tax"
-  | "plan" | "journal" | "orders" | "spends"
+  | "snapshot" | "goals" | "journal" | "orders" | "spends"
   | "documents" | "settings" | "research" | "messages" | "notifications";
 
 const TITLES: Record<PageId, string> = {
@@ -22,7 +22,8 @@ const TITLES: Record<PageId, string> = {
   holdings: "Portfolio",
   reports: "Reports & SIPs",
   tax: "Tax & gains",
-  plan: "Plan",
+  snapshot: "Snapshot",
+  goals: "Goals",
   journal: "Journal",
   orders: "Orders & triggers",
   spends: "Spends",
@@ -44,7 +45,8 @@ export const PAGE_PATHS: Record<PageId, string> = {
   holdings: "/portfolio",
   reports: "/reports",
   tax: "/tax",
-  plan: "/plan",
+  snapshot: "/snapshot",
+  goals: "/goals",
   journal: "/journal",
   orders: "/orders",
   spends: "/spends",
@@ -130,7 +132,8 @@ export default function ConsoleFlow({
             { id: "tax", label: "Tax & gains", icon: Icon.percent({ size: 16 }) },
           ] },
           { label: "Plan", items: [
-            { id: "plan", label: "Snapshot & goals", icon: Icon.target({ size: 16 }) },
+            { id: "snapshot", label: "Snapshot", icon: Icon.target({ size: 16 }) },
+            { id: "goals", label: "Goals", icon: Icon.plan({ size: 16 }) },
           ] },
           { label: "Behaviour", items: [
             { id: "journal", label: "Journal", icon: Icon.plan({ size: 16 }) },
@@ -197,7 +200,8 @@ export default function ConsoleFlow({
           {page === "holdings" && <PortfolioPage initial="holdings" />}
           {page === "reports" && <PortfolioPage initial="reports" />}
           {page === "tax" && <TaxPage />}
-          {page === "plan" && <PlanPage />}
+          {page === "snapshot" && <PlanPage initial="snapshot" onNavigate={go} />}
+          {page === "goals" && <PlanPage initial="goals" onNavigate={go} />}
           {page === "journal" && <JournalPage />}
           {page === "orders" && <OrdersPage />}
           {page === "spends" && <SpendsPage />}
@@ -218,7 +222,8 @@ export default function ConsoleFlow({
           { id: "holdings", label: "Holdings", icon: Icon.chart({ size: 16 }) },
           { id: "reports", label: "Reports", icon: Icon.file({ size: 16 }) },
           { id: "tax", label: "Tax", icon: Icon.percent({ size: 16 }) },
-          { id: "plan", label: "Plan", icon: Icon.target({ size: 16 }) },
+          { id: "snapshot", label: "Snapshot", icon: Icon.target({ size: 16 }) },
+          { id: "goals", label: "Goals", icon: Icon.plan({ size: 16 }) },
           { id: "journal", label: "Journal", icon: Icon.plan({ size: 16 }) },
           { id: "orders", label: "Orders", icon: Icon.repeat({ size: 16 }) },
           { id: "spends", label: "Spends", icon: Icon.wallet({ size: 16 }) },

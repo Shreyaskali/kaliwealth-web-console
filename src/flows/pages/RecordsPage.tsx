@@ -3,7 +3,7 @@ import {
   Badge, Button, Card, Icon, InfoBanner, KvRows, PanelHead, StatCard, StatusBadge,
   Table, PageHeader,
 } from "../../components";
-import { documents, taxLots } from "../data";
+import { documents, investor, sips, taxLots } from "../data";
 import { uploadDocument, fetchDocumentUrl, fetchReportUrl } from "../../lib/api";
 
 export function TaxPage() {
@@ -102,20 +102,20 @@ export function DocumentsPage() {
           <Card>
             <PanelHead title="Nomination" />
             <KvRows rows={[
-              { label: "Nominee on file", value: "Yes" },
-              { label: "Guardian (minor nominee)", value: "—" },
-              { label: "Updated", value: "Sep 2026" },
+              { label: "PAN on file", value: investor.pan || "Not on file" },
+              { label: "Nominee record", value: "Held by your adviser / AMC" },
             ]} />
-            <div style={{ marginTop: 14 }}><Button variant="secondary" size="sm">Update nomination</Button></div>
           </Card>
           <Card>
             <PanelHead title="Bank mandate" />
             <KvRows rows={[
-              { label: "Bank", value: "HDFC Bank ····4821" },
-              { label: "Mandate status", value: "Registered" },
-              { label: "BSE UCC", value: "KW-2481" },
+              { label: "BSE UCC", value: investor.bseClientCode || "Not on file" },
+              { label: "Active SIPs", value: sips.length ? `${sips.length} · ₹${sips.reduce((s, sp) => s + sp.monthly, 0).toLocaleString("en-IN")}/mo` : "None" },
+              { label: "Bank account", value: "Not stored in console" },
             ]} />
-            <div style={{ marginTop: 14 }}><Badge tone="lime">Active for SIPs</Badge></div>
+            <div style={{ marginTop: 14 }}>
+              <Badge tone={sips.length ? "lime" : "neutral"}>{sips.length ? "SIPs registered" : "No SIP mandate"}</Badge>
+            </div>
           </Card>
         </div>
       </div>

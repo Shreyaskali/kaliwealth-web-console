@@ -84,7 +84,10 @@ async function buildOverview(env: Env, authUserId: string) {
     : [];
   return {
     demo: false,
-    client: { id: client.id, name: client.name, email: client.email, phone: client.phone, status: client.status },
+    client: {
+      id: client.id, name: client.name, email: client.email, phone: client.phone,
+      status: client.status, pan: client.pan ?? null, bse_client_code: client.bse_client_code ?? null,
+    },
     snapshot: snapshots[0] ?? null,
     goals,
     latestReport: reports[0] ?? null,
@@ -693,6 +696,32 @@ const DEMO_FUNDS = [
   { name: "Mirae Asset ELSS Tax Saver Fund — Regular Plan", category: "ELSS", ter: 1.42, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
 ];
 
+function fundGroup(name: string, type: string): string {
+  const n = name.toLowerCase();
+  if (/global|international|overseas|world fund|us equity/i.test(n)) return "Global";
+  if (/index|etf|nifty|sensex/i.test(n)) return "Index";
+  if (type === "HYBRID (NC)" || type === "HYBRID (C)" || /hybrid|balanced|arbitrage|fund of funds|\bfof\b/i.test(n)) return "Hybrid";
+  if (type === "LIQUID" || type === "OVERNIGHT" || /liquid|overnight|cash/i.test(n)) return "Cash & Liquid";
+  if (type === "DEBT" || type === "GILT" || /bond|debt|gilt|income|duration/i.test(n)) return "Debt";
+  return "Equity";
+}
+
+function fundCategory(name: string, type: string, group: string): string {
+  if (group !== "Equity") return group === "Cash & Liquid" ? "Liquid" : group;
+  const n = name.toLowerCase();
+  if (type === "ELSS" || /elss|tax saver/i.test(n)) return "ELSS";
+  if (/small cap/i.test(n)) return "Small Cap";
+  if (/mid cap/i.test(n)) return "Mid Cap";
+  if (/large & mid|large and mid/i.test(n)) return "Large & Mid";
+  if (/flexi cap/i.test(n)) return "Flexi Cap";
+  if (/multi cap/i.test(n)) return "Multi Cap";
+  if (/large cap/i.test(n)) return "Large Cap";
+  if (/value/i.test(n)) return "Value";
+  if (/focused/i.test(n)) return "Focused";
+  if (/sector|banking|financial services|pharma|technology|infra|energy|auto|consumption/i.test(n)) return "Sectoral";
+  return "Equity";
+}
+
 app.get("/api/research/funds", async (c) => {
   const env = c.env as Env;
   const user = await requireUser(c);
@@ -700,29 +729,36 @@ app.get("/api/research/funds", async (c) => {
   if (demoEnabled(env)) return c.json({ demo: true, funds: DEMO_FUNDS });
   if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
   try {
-    // Regular plans only (BSE SCHEME Master scheme_plan = "Regular"),
-    // purchasable, active AMCs, excluding SIFs. Service-role read only.
+    // Regular growth plans only from BSE SCHEME Master; DIRECT plans excluded.
+    // category / expense_ratio are often null in the master, so classify from
+    // scheme_type + scheme_name. Service-role read only.
     const master = await sbGet<any>(
       env,
       "bse_scheme_master",
-      "select=scheme_code,scheme_name,category,expense_ratio,scheme_plan,purchase_allowed,is_sif&purchase_allowed=eq.true&scheme_plan=eq.NORMAL&is_sif=eq.false&limit=400"
+      "select=scheme_code,scheme_name,scheme_type,category,expense_ratio&purchase_allowed=eq.true&scheme_plan=eq.NORMAL&is_sif=eq.false&scheme_name=ilike.*regular*&scheme_name=ilike.*growth*&limit=1000"
     );
-    // In BSE SCHEME Master, scheme_plan = NORMAL with "Regular Plan" in the
-    // name is the regular (commission-bearing) plan; DIRECT plans are excluded.
-    const funds = master
-      .filter((m: any) => m.scheme_name && /regular plan/i.test(String(m.scheme_name)) && !/\bdirect\b/i.test(String(m.scheme_name)))
-      // Growth options only (one row per scheme), direct plans excluded
-      .filter((m: any) => /growth/i.test(String(m.scheme_name)))
-      .filter((m: any, i: number, all: any[]) => all.findIndex((o: any) => o.scheme_name === m.scheme_name) === i)
-      .slice(0, 60)
-      .map((m: any) => ({
-        name: m.scheme_name, category: m.category || "—",
+    const seen = new Set<string>();
+    const funds: any[] = [];
+    for (const m of master) {
+      const name = String(m.scheme_name ?? "");
+      if (!/regular/i.test(name) || /\bdirect\b/i.test(name) || !/growth/i.test(name)) continue;
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const type = String(m.scheme_type ?? "");
+      const group = fundGroup(name, type);
+      funds.push({
+        name,
+        category: m.category || fundCategory(name, type, group),
+        group,
         ter: m.expense_ratio != null ? Number(m.expense_ratio) : null,
         aumCr: null, cagr3: null,
         rank: null, of: null, beatPct: null,
         flag: null,
-      }));
-    return c.json({ demo: false, funds });
+      });
+    }
+    // Even spread across the deduplicated master so all AMCs and categories appear.
+    const selected = funds.length <= 120 ? funds : Array.from({ length: 120 }, (_, i) => funds[Math.floor((i * funds.length) / 120)]);
+    return c.json({ demo: false, funds: selected });
   } catch {
     return c.json({ error: "Research data unavailable right now" }, 502);
   }

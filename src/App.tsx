@@ -20,8 +20,8 @@ const CONSOLE_PATHS = new Set(Object.values(PAGE_PATHS));
 
 function viewFromLocation(): View {
   const path = window.location.pathname;
-  if (path === "/console") {
-    window.history.replaceState(null, "", "/dashboard");
+  if (path === "/console" || path === "/plan") {
+    window.history.replaceState(null, "", path === "/plan" ? "/snapshot" : "/dashboard");
     return "console";
   }
   if (path === "/login") return "login";

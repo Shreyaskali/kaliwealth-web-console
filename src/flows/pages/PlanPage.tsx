@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   Badge, Button, Card, DonutChart, Icon, InfoBanner, KvRows, LineChart, PanelHead,
-  Progress, Slider, StatCard, StatusBadge, Table, PageHeader,
+  Progress, Segmented, Slider, StatCard, StatusBadge, Table, PageHeader,
 } from "../../components";
 import { allocation, goals, holdings, inrL, investor, moveOutFunds, sips, snapshot, windfalls } from "../data";
 import { isDemoMode } from "../data";
@@ -61,7 +61,7 @@ function SnapshotSection() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 12 }} className="kw-stats">
         <StatCard icon={Icon.wallet({ size: 16 })} label="Monthly income" value={inr(snapshot.monthlyIncome)} deltaLabel="household" />
         <StatCard icon={Icon.chart({ size: 16 })} label="Existing investments" value={inrL(snapshot.existingInvestments)} tint="paper" deltaLabel="at snapshot" />
-        <StatCard icon={Icon.checkCircle({ size: 16 })} label="Emergency fund" value={`${snapshot.emergencyMonths} months`} delta="Healthy" deltaLabel="cushion" />
+        <StatCard icon={Icon.checkCircle({ size: 16 })} label="Emergency fund" value={`${snapshot.emergencyMonths} months`} deltaLabel="cushion" />
         <StatCard icon={Icon.percent({ size: 16 })} label="Insurance cover" value={inrL(snapshot.insuranceCoverage)} tint="slate" deltaLabel={`liabilities ${inrL(snapshot.totalLiabilities)}`} />
       </div>
 
@@ -73,7 +73,6 @@ function SnapshotSection() {
             <KvRows rows={[
               { label: "Other assets (property, gold)", value: inr(snapshot.otherAssets) },
               { label: "Total liabilities", value: inr(snapshot.totalLiabilities) },
-              { label: "Bank statement linked", value: "Yes" },
             ]} />
           </div>
         </Card>
@@ -130,7 +129,7 @@ function fvSeries(monthlySip: number, annualReturnPct: number, years: number, st
 }
 
 function TakesYouSection() {
-  const [sip, setSip] = useState(snapshot.recommendedSip);
+  const [sip, setSip] = useState(Math.max(5000, snapshot.recommendedSip));
   const [ret, setRet] = useState(10);
   const years = 20;
   const base = useMemo(() => fvSeries(sip, ret, years, snapshot.existingInvestments), [sip, ret]);
@@ -181,7 +180,7 @@ function GoalsSection() {
         <StatCard icon={Icon.target({ size: 16 })} label="Goals tracked" value={String(goals.length)} deltaLabel="nearest 2026" />
         <StatCard icon={Icon.wallet({ size: 16 })} label="Saved so far" value={inrL(goals.reduce((s, g) => s + g.saved, 0))} tint="paper" deltaLabel={`of ${inrL(goals.reduce((s, g) => s + g.target, 0))} targeted`} />
         <StatCard icon={Icon.repeat({ size: 16 })} label="Combined SIP needed" value={inr(goals.reduce((s, g) => s + g.sip, 0))} deltaLabel="per month, all goals" />
-        <StatCard icon={Icon.percent({ size: 16 })} label="Overall funded" value={`${Math.round((goals.reduce((s, g) => s + g.saved, 0) / goals.reduce((s, g) => s + g.target, 0)) * 100)}%`} tint="slate" deltaLabel="saved ÷ targeted" />
+        <StatCard icon={Icon.percent({ size: 16 })} label="Overall funded" value={`${Math.round((goals.reduce((s, g) => s + g.saved, 0) / Math.max(1, goals.reduce((s, g) => s + g.target, 0))) * 100)}%`} tint="slate" deltaLabel="saved ÷ targeted" />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }} className="kw-charts">
         {ordered.map((g, i) => (
@@ -239,12 +238,16 @@ const ANCHORS: { id: string; label: string }[] = [
   { id: "fire", label: "F.I.R.E" },
   { id: "risk", label: "Risk profile" },
   { id: "allocation", label: "Allocation" },
-  { id: "goals", label: "Goals" },
   { id: "review", label: "Holdings review" },
-  { id: "investment", label: "Investment plan" },
 ];
 
-export default function PlanPage() {
+export default function PlanPage({
+  initial = "snapshot", onNavigate,
+}: {
+  initial?: "snapshot" | "goals";
+  onNavigate?: (id: string) => void;
+}) {
+  const [view, setView] = useState<"snapshot" | "goals">(initial);
   const [sentFunds, setSentFunds] = useState<Record<string, boolean>>({});
   const refs = useRef<Record<string, HTMLDivElement | null>>({});
   const ret = goals.find((g) => g.type === "Retirement");
@@ -253,11 +256,20 @@ export default function PlanPage() {
 
   const scrollTo = (id: string) => refs.current[id]?.scrollIntoView({ behavior: "smooth", block: "start" });
   const section = (id: string) => (el: HTMLDivElement | null) => { refs.current[id] = el; };
+  const switchView = (v: "snapshot" | "goals") => { setView(v); onNavigate?.(v); };
 
   return (
     <div>
-      <PageHeader title="Plan" actions={<Button variant="secondary" size="sm" onClick={() => scrollTo("snapshot")}>Edit my details</Button>} />
+      <PageHeader
+        title={view === "snapshot" ? "Snapshot" : "Goals"}
+        actions={<Segmented value={view} onChange={switchView} options={[
+          { key: "snapshot", label: "Snapshot" },
+          { key: "goals", label: "Goals" },
+        ]} />}
+      />
 
+      {view === "snapshot" ? (
+        <>
       {/* hero */}
       <Card style={{ position: "relative", overflow: "hidden", marginBottom: 14 }}>
         <div style={{ position: "absolute", top: -80, right: -60, width: 260, height: 260, borderRadius: "50%", background: "radial-gradient(circle, rgba(205,224,161,.5), transparent 68%)", pointerEvents: "none" }} />
@@ -279,7 +291,6 @@ export default function PlanPage() {
               <div style={{ fontSize: 13, fontWeight: 500, marginTop: 6 }}>F.I.R.E year</div>
             </div>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 14 }}>Made by KaliWealth · 18 Nov</p>
         </div>
       </Card>
 
@@ -327,11 +338,10 @@ export default function PlanPage() {
 
       <div ref={section("risk")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
         <Card>
-          <PanelHead title="Family risk profile" />
-          <div style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em" }}>Moderate-Aggressive</div>
+          <PanelHead title="Investor profile" />
+          <div style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em" }}>{investor.archetype || "—"}</div>
           <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65, marginTop: 8, maxWidth: "62ch" }}>
-            Comfortable with equity swings in exchange for long-term growth; debt only for goals inside 3 years.
-            This profile sets your ideal allocation below.
+            {investor.behaviouralNotes || "Your adviser records your risk profile and behavioural notes in the snapshot."}
           </p>
         </Card>
       </div>
@@ -339,26 +349,14 @@ export default function PlanPage() {
       <div ref={section("allocation")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12 }} className="kw-charts">
           <Card>
-            <PanelHead title="Ideal asset allocation for you" />
-            <div style={{ display: "flex", height: 14, borderRadius: 99, overflow: "hidden", border: "1px solid var(--line)" }}>
-              <span style={{ width: "72%", background: "var(--ink)" }} />
-              <span style={{ width: "18%", background: "var(--lime)" }} />
-              <span style={{ width: "10%", background: "var(--paper-2)" }} />
-            </div>
-            <div style={{ display: "flex", gap: 16, marginTop: 20, fontSize: 12.5, color: "var(--muted)" }}>
-              <span>Equity <strong className="num" style={{ color: "var(--ink-2)" }}>72%</strong></span>
-              <span>Debt <strong className="num" style={{ color: "var(--ink-2)" }}>18%</strong></span>
-              <span>Cash <strong className="num" style={{ color: "var(--ink-2)" }}>10%</strong></span>
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <KvRows rows={[
-                { label: "Large cap", value: "42%" },
-                { label: "Mid cap", value: "20%" },
-                { label: "International", value: "10%" },
-                { label: "Debt (short)", value: "18%" },
-                { label: "Cash", value: "10%" },
-              ]} />
-            </div>
+            <PanelHead title="Target allocation" />
+            {snapshot.allocationDirection.length ? (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                {snapshot.allocationDirection.map((a) => <Badge key={a} tone="lime">{a}</Badge>)}
+              </div>
+            ) : (
+              <p style={{ fontSize: 13, color: "var(--muted)" }}>No target allocation recorded yet.</p>
+            )}
           </Card>
           <Card>
             <PanelHead title="Allocation by AMC (current)" period />
@@ -367,41 +365,45 @@ export default function PlanPage() {
         </div>
       </div>
 
-      <div ref={section("goals")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
-        <GoalsSection />
-      </div>
-
       <div ref={section("review")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
         <Card>
-          <PanelHead title="Holdings to review" action={<Badge tone="amber">Tax-aware timing</Badge>} />
+          <PanelHead title="Holdings to review" action={isDemoMode ? <Badge tone="amber">Tax-aware timing</Badge> : undefined} />
           <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65, marginTop: -6 }}>
-            These two holdings have trailed the plan's expected return path. Any change is phased around the
-            ₹1.25L annual LTCG exemption so tax doesn't erode your returns — reviewed with the KaliWealth team.
+            {isDemoMode
+              ? "These two holdings have trailed the plan's expected return path. Any change is phased around the ₹1.25L annual LTCG exemption so tax doesn't erode your returns — reviewed with the KaliWealth team."
+              : "Any holding review is phased around your tax position and discussed with the KaliWealth team before action."}
           </p>
-{isDemoMode && (          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
-            {moveOutFunds().map((f) => (
-              <div key={f.name} style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--line)", borderRadius: 6, padding: "13px 16px", flexWrap: "wrap" }}>
-                <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--amber-tint)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500 }}>{f.name[0]}</span>
-                <span style={{ flex: 1, minWidth: 180 }}>
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>{f.name}</span>
-                  <span className="muted" style={{ display: "block", fontSize: 12 }}>{f.detail} · {f.amount}</span>
-                </span>
-                <Badge tone="amber">{f.tax}</Badge>
-                <Button variant="secondary" size="sm" disabled={sentFunds[f.name]}
-                  onClick={() => { void createIntent({ kind: "drift_fix", note: `Move out of ${f.name} (${f.detail})` }).then(() => setSentFunds((prev) => ({ ...prev, [f.name]: true }))).catch(() => undefined); }}>
-                  {sentFunds[f.name] ? "Sent ✓" : "Discuss review"}
-                </Button>
-              </div>
-            ))}
-          </div>)}
+          {isDemoMode && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
+              {moveOutFunds().map((f) => (
+                <div key={f.name} style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--line)", borderRadius: 6, padding: "13px 16px", flexWrap: "wrap" }}>
+                  <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--amber-tint)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500 }}>{f.name[0]}</span>
+                  <span style={{ flex: 1, minWidth: 180 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 500 }}>{f.name}</span>
+                    <span className="muted" style={{ display: "block", fontSize: 12 }}>{f.detail} · {f.amount}</span>
+                  </span>
+                  <Badge tone="amber">{f.tax}</Badge>
+                  <Button variant="secondary" size="sm" disabled={sentFunds[f.name]}
+                    onClick={() => { void createIntent({ kind: "drift_fix", note: `Move out of ${f.name} (${f.detail})` }).then(() => setSentFunds((prev) => ({ ...prev, [f.name]: true }))).catch(() => undefined); }}>
+                    {sentFunds[f.name] ? "Sent ✓" : "Discuss review"}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
 
-      <div ref={section("investment")} style={{ scrollMarginTop: 130, marginTop: 20 }}>
-        <Card pad={false} style={{ overflow: "hidden" }}>
-          <div style={{ padding: "18px 20px 10px" }}>
-            <PanelHead title="Monthly SIP plan" action={<Badge tone="lime">{inr(65000)}/month across {sips.length} funds</Badge>} />
-          </div>
+        </>
+      ) : (
+        <>
+          <GoalsSection />
+
+          <div style={{ marginTop: 20 }}>
+            <Card pad={false} style={{ overflow: "hidden" }}>
+              <div style={{ padding: "18px 20px 10px" }}>
+                <PanelHead title="Monthly SIP plan" action={<Badge tone={sips.length ? "lime" : "neutral"}>{inr(sips.reduce((s, sp) => s + sp.monthly, 0))}/month across {sips.length} funds</Badge>} />
+              </div>
           <Table>
             <thead><tr><th>Fund</th><th>Category</th><th className="r">Monthly</th></tr></thead>
             <tbody>
@@ -413,9 +415,11 @@ export default function PlanPage() {
                 </tr>
               ))}
             </tbody>
-          </Table>
-        </Card>
-      </div>
+              </Table>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
   );
 }

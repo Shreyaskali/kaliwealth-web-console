@@ -6,16 +6,17 @@ import {
 import { fetchFunds, type FundRow } from "../../lib/api";
 import { allocation, inrL } from "../data";
 const COLLECTIONS = [
-  { title: "KaliWealth Leaders", count: "50 funds", tint: "var(--lime-soft)" },
-  { title: "Consistent Beat", count: "55 funds", tint: "var(--slate-tint)" },
-  { title: "Tax Saver", count: "4 funds", tint: "var(--amber-tint)" },
-  { title: "Low-Cost Index", count: "18 funds", tint: "var(--paper-2)" },
+  { title: "Equity funds", group: "Equity", tint: "var(--lime-soft)" },
+  { title: "Index funds", group: "Index", tint: "var(--slate-tint)" },
+  { title: "Hybrid funds", group: "Hybrid", tint: "var(--amber-tint)" },
+  { title: "Debt funds", group: "Debt", tint: "var(--paper-2)" },
 ];
 
 const BROWSE = ["Equity", "Index", "Hybrid", "Global", "Debt", "Cash & Liquid"];
 const CATEGORIES = ["Popular Equity", "Large Cap", "Mid Cap", "Small Cap", "Flexi Cap", "Large & Mid", "Multi Cap", "ELSS", "Value", "Focused", "Sectoral"];
 
-type SortKey = "name" | "ter" | "aum";
+type SortKey = "name" | "ter";
+const groupOf = (f: FundRow) => f.group ?? "Equity";
 
 export default function ResearchPage() {
   const [funds, setFunds] = useState<FundRow[]>([]);
@@ -33,15 +34,10 @@ export default function ResearchPage() {
   const visible = funds
     .filter((f) => {
       const q = query.trim().toLowerCase();
-      const catOk = category === "Popular Equity" || f.category.toLowerCase().includes(category.replace(" Cap", "").toLowerCase()) || f.category.toLowerCase().includes(category.split(" ")[0].toLowerCase());
-      const browseOk = browse === "Equity" ? /equity/i.test(f.category) : f.category.toLowerCase().includes(browse.split(" ")[0].toLowerCase());
-      return catOk && browseOk && (!q || `${f.name} ${f.category}`.toLowerCase().includes(q));
+      const catOk = category === "Popular Equity" || f.category === category;
+      return catOk && groupOf(f) === browse && (!q || `${f.name} ${f.category}`.toLowerCase().includes(q));
     })
-    .sort((a, b) => {
-      if (sort === "ter") return (a.ter ?? 99) - (b.ter ?? 99);
-      if (sort === "aum") return (b.aumCr ?? 0) - (a.aumCr ?? 0);
-      return a.name.localeCompare(b.name);
-    });
+    .sort((a, b) => (sort === "ter" ? (a.ter ?? 99) - (b.ter ?? 99) : a.name.localeCompare(b.name)));
 
   return (
     <div>
@@ -67,23 +63,25 @@ export default function ResearchPage() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 20 }}>
             {COLLECTIONS.map((c) => (
-              <button key={c.title} type="button" style={{
+              <button key={c.title} type="button" onClick={() => { setBrowse(c.group); setCategory("Popular Equity"); }} style={{
                 textAlign: "left", background: "rgba(255,255,255,.74)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-                border: "1px solid rgba(255,255,255,.65)", borderRadius: 6, padding: "18px 20px", cursor: "pointer",
+                border: `1px solid ${browse === c.group ? "var(--ink)" : "rgba(255,255,255,.65)"}`, borderRadius: 6, padding: "18px 20px", cursor: "pointer",
                 boxShadow: "0 1px 2px rgba(23,26,23,.05)",
               }}>
                 <span style={{ width: 34, height: 34, borderRadius: 6, background: c.tint, display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {Icon.gem({ size: 16 })}
                 </span>
                 <span style={{ display: "block", fontSize: 14, fontWeight: 500, marginTop: 12 }}>{c.title}</span>
-                <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 3 }}>{c.count} · updated monthly</span>
+                <span style={{ display: "block", fontSize: 12, color: "var(--muted)", marginTop: 3 }}>
+                  {funds.filter((f) => groupOf(f) === c.group).length} funds · regular plans
+                </span>
               </button>
             ))}
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
             {BROWSE.map((b) => (
-              <button key={b} type="button" onClick={() => setBrowse(b)} style={{
+              <button key={b} type="button" onClick={() => { setBrowse(b); setCategory("Popular Equity"); }} style={{
                 padding: "7px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 500, cursor: "pointer",
                 border: `1px solid ${browse === b ? "var(--ink)" : "var(--line-2)"}`,
                 background: browse === b ? "var(--ink)" : "var(--card)",
@@ -94,17 +92,12 @@ export default function ResearchPage() {
 
           <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 16 }}>
             <h2 style={{ fontSize: 16, fontWeight: 500, letterSpacing: "-0.015em" }}>Top {browse} Funds</h2>
-            <span style={{ fontSize: 12.5, color: "var(--faint)" }}>Regular plans · {funds.length} shown</span>
+            <span style={{ fontSize: 12.5, color: "var(--faint)" }}>Regular plans · {visible.length} of {funds.length} shown</span>
             <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
               <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} style={{ height: 34, width: 170, fontSize: 12.5 }}>
                 <option value="name">Sort: A–Z</option>
                 <option value="ter">Lowest TER</option>
-                <option value="aum">Largest AUM</option>
-                <option value="cagr">Performance</option>
-                <option value="ter">Lowest TER</option>
-                <option value="aum">Largest AUM</option>
               </Select>
-
             </span>
           </div>
 
@@ -129,7 +122,7 @@ export default function ResearchPage() {
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <div style={{ fontSize: 14, fontWeight: 500 }}>{f.name}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 3 }}>
-                      Equity / {f.category} · TER {f.ter != null ? `${f.ter.toFixed(2)}%` : "—"} · {f.aumCr != null ? `₹${f.aumCr.toLocaleString("en-IN")} Cr` : "AUM —"}
+                      {groupOf(f)} / {f.category} · TER {f.ter != null ? `${f.ter.toFixed(2)}%` : "—"}
                     </div>
                     <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>
                       <Badge tone="lime">Regular plan</Badge>
@@ -158,7 +151,9 @@ export default function ResearchPage() {
               </Card>
             ))}
             {visible.length === 0 && (
-              <p style={{ fontSize: 13, color: "var(--muted)" }}>No funds match this filter yet.</p>
+              <p style={{ fontSize: 13, color: "var(--muted)" }}>
+                {funds.length === 0 ? "Regular-plan scheme data is unavailable right now. Please try again shortly." : "No funds match this filter yet."}
+              </p>
             )}
           </div>
         </>

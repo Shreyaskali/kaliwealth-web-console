@@ -149,7 +149,7 @@ export async function addDocumentMeta(kind: "pan_card" | "aadhaar" | "bank_proof
 }
 
 export type FundRow = {
-  name: string; category: string; ter: number | null; aumCr: number | null;
+  name: string; category: string; group?: string; ter: number | null; aumCr: number | null;
   cagr3: number | null; rank: number | null; of: number | null; beatPct: number | null; flag: string | null;
 };
 

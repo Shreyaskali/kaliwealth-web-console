@@ -14,6 +14,8 @@ export let investor = {
   name: "Aarav Sharma",
   email: "demo@kaliwealth.in",
   phone: "+91 98765 43210",
+  pan: "",
+  bseClientCode: "",
   archetype: "Independent",
   traits: ["Research-first", "Calm in drawdowns", "Goal-led"],
   behaviouralNotes:
@@ -168,6 +170,8 @@ export function applyOverview(o: any): void {
       name: o.client.name ?? investor.name,
       email: o.client.email ?? investor.email,
       phone: o.client.phone ?? investor.phone,
+      pan: o.client.pan ?? "",
+      bseClientCode: o.client.bse_client_code ?? "",
       archetype: o.snapshot?.section_1?.archetype ?? investor.archetype,
       traits: o.snapshot?.section_1?.traits ?? investor.traits,
       behaviouralNotes: o.snapshot?.section_1?.behavioural_notes ?? investor.behaviouralNotes,
@@ -342,5 +346,5 @@ export function clearFixturesForProduction(): void {
     recommendedSip: 0, allocationDirection: [], adviserNotes: "",
     fireNumber: 0, retirementYear: 0,
   };
-  investor = { ...investor, name: "", email: "", phone: "", archetype: "", traits: [], behaviouralNotes: "" };
+  investor = { ...investor, name: "", email: "", phone: "", pan: "", bseClientCode: "", archetype: "", traits: [], behaviouralNotes: "" };
 }
