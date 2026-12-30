@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, DonutChart, Gauge, Icon, PanelHead, Progress, SmoothChart,
   StatCard, StatusBadge, Table, PageHeader, Textarea, ViewAll,
 } from "../../components";
-import { allocation, documents, goals, holdings, inrL, investor, journalNotes, reports, series, sips, snapshot } from "../data";
+import { allocation, documents, goals, holdings, inrL, investor, isDemoMode, journalNotes, reports, series, sips, snapshot } from "../data";
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 export default function DashboardPage({ go }: { go: (p: string) => void }) {
   return (
@@ -50,24 +50,36 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
           <div style={{ position: "absolute", top: -70, right: -70, width: 220, height: 220, borderRadius: "50%", background: "radial-gradient(circle, rgba(205,224,161,.45), transparent 68%)", pointerEvents: "none" }} />
           <div style={{ position: "relative" }}>
             <PanelHead title="Your investments" action={<ViewAll onClick={() => go("holdings")} />} />
-            <div className="num" style={{ fontSize: 34, fontWeight: 500, letterSpacing: "-0.03em" }}>{inrL(2840000)}</div>
+            <div className="num" style={{ fontSize: 34, fontWeight: 500, letterSpacing: "-0.03em" }}>{reports[0] ? inrL(reports[0].value) : "—"}</div>
             <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>
-              <span style={{ color: "var(--ink-2)", fontWeight: 500 }}>▲ +₹7.7 L</span>{" "}
-              <Badge tone="lime">+28.4%</Badge> since you invested
+              {reports[0] ? (() => {
+                const gain = Number(reports[0].gain ?? 0);
+                const pct = reports[0].invested ? (gain / reports[0].invested) * 100 : null;
+                return (
+                  <>
+                    <span style={{ color: "var(--ink-2)", fontWeight: 500 }}>{gain >= 0 ? "▲ +" : "▼ −"}{inrL(Math.abs(gain))}</span>{" "}
+                    {pct != null && <Badge tone={gain >= 0 ? "lime" : "red"}>{gain >= 0 ? "+" : "−"}{Math.abs(pct).toFixed(1)}%</Badge>} since you invested
+                  </>
+                );
+              })() : "Awaiting your first statement"}
             </div>
-            <div style={{ display: "flex", height: 10, borderRadius: 99, overflow: "hidden", marginTop: 16, border: "1px solid var(--line)" }}>
-              {allocation.map((a, i) => (
-                <span key={a.label} style={{ width: `${(a.value / allocation.reduce((x, y) => x + y.value, 0)) * 100}%`, background: ["var(--ink)", "#7c8272", "var(--lime)", "#d9dec9", "var(--paper-2)"][i % 5] }} />
-              ))}
-            </div>
-            <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10, fontSize: 12, color: "var(--muted)" }}>
-              {allocation.map((a, i) => (
-                <span key={a.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 99, background: ["var(--ink)", "#7c8272", "var(--lime)", "#d9dec9", "var(--paper-2)"][i % 5] }} />
-                  {a.label} <strong className="num" style={{ color: "var(--ink-2)" }}>{((a.value / allocation.reduce((x, y) => x + y.value, 0)) * 100).toFixed(1)}%</strong>
-                </span>
-              ))}
-            </div>
+            {allocation.length ? (
+              <>
+                <div style={{ display: "flex", height: 10, borderRadius: 99, overflow: "hidden", marginTop: 16, border: "1px solid var(--line)" }}>
+                  {allocation.map((a, i) => (
+                    <span key={a.label} style={{ width: `${(a.value / allocation.reduce((x, y) => x + y.value, 0)) * 100}%`, background: ["var(--ink)", "#7c8272", "var(--lime)", "#d9dec9", "var(--paper-2)"][i % 5] }} />
+                  ))}
+                </div>
+                <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10, fontSize: 12, color: "var(--muted)" }}>
+                  {allocation.map((a, i) => (
+                    <span key={a.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 99, background: ["var(--ink)", "#7c8272", "var(--lime)", "#d9dec9", "var(--paper-2)"][i % 5] }} />
+                      {a.label} <strong className="num" style={{ color: "var(--ink-2)" }}>{((a.value / allocation.reduce((x, y) => x + y.value, 0)) * 100).toFixed(1)}%</strong>
+                    </span>
+                  ))}
+                </div>
+              </>
+            ) : null}
           </div>
         </Card>
 
@@ -161,7 +173,11 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
             </tbody>
           </Table>
           <div style={{ padding: "12px 20px 18px", borderTop: "1px solid var(--line)" }}>
-            <Badge tone="lime">₹28,500 debited this month</Badge>
+            {sips.length ? (
+              <Badge tone="lime">₹{sips.reduce((s, sp) => s + sp.monthly, 0).toLocaleString("en-IN")} monthly SIP</Badge>
+            ) : (
+              <Badge tone="neutral">No SIP book yet</Badge>
+            )}
           </div>
         </Card>
       </div>
@@ -184,15 +200,30 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
 
         <Card>
           <PanelHead title="Analyse your wealth" action={<ViewAll label="Details" />} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-            <Gauge value={82} label="Discipline" />
-            <Gauge value={74} label="Wellbeing" />
-            <Gauge value={68} label="Performance" />
-          </div>
+          {isDemoMode ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              <Gauge value={82} label="Discipline" />
+              <Gauge value={74} label="Wellbeing" />
+              <Gauge value={68} label="Performance" />
+            </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              {[
+                { label: "Goals on track", value: goals.length ? `${goals.filter((g) => g.status !== "At risk").length}/${goals.length}` : "—" },
+                { label: "Emergency fund", value: snapshot.emergencyMonths ? `${snapshot.emergencyMonths} mo` : "—" },
+                { label: "Goal cover", value: goals.length ? `${Math.round((goals.reduce((s, g) => s + g.saved, 0) / Math.max(1, goals.reduce((s, g) => s + g.target, 0))) * 100)}%` : "—" },
+              ].map((m) => (
+                <div key={m.label} style={{ border: "1px solid var(--line)", borderRadius: 6, padding: "14px 12px", textAlign: "center" }}>
+                  <div className="num" style={{ fontSize: 22, fontWeight: 500, letterSpacing: "-0.02em" }}>{m.value}</div>
+                  <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>{m.label}</div>
+                </div>
+              ))}
+            </div>
+          )}
           <div style={{ borderTop: "1px solid var(--line)", marginTop: 16, paddingTop: 14 }}>
             <div style={{ fontSize: 12.5, fontWeight: 500 }}>Quick insight</div>
             <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4, lineHeight: 1.6 }}>
-              Spending is ₹4,200 under April's pace, and the surplus is already routed to the home goal.
+              {snapshot.observations || (isDemoMode ? "Spending is ₹4,200 under April's pace, and the surplus is already routed to the home goal." : "Your adviser's review notes will appear here.")}
             </p>
           </div>
         </Card>
