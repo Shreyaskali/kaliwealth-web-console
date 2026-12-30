@@ -211,7 +211,7 @@ export function DonutChart({
 }
 
 /**
- * Smooth area chart (sine-spline): Foliyo-style growth curve with a
+ * Smooth area chart (sine-spline): smooth growth curve with a
  * moving highlight point + tooltip tooltip card. Replaces thin bars
  * for time-series values (portfolio dynamics, SIP totals).
  */

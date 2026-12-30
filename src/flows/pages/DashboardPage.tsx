@@ -18,7 +18,7 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
       />
 
 
-      {/* Foliyo-style plan hero */}
+      {/* Plan hero */}
       <Card style={{ position: "relative", overflow: "hidden", marginBottom: 20 }}>
         <div style={{ position: "absolute", top: -80, right: -60, width: 260, height: 260, borderRadius: "50%", background: "radial-gradient(circle, rgba(205,224,161,.5), transparent 68%)", pointerEvents: "none" }} />
         <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}>

@@ -114,7 +114,7 @@ function SnapshotSection() {
   );
 }
 
-/* ---------------- What-if projection (Foliyo "Try what-if") ---------------- */
+/* ---------------- What-if projection ("Try what-if") ---------------- */
 
 function fvSeries(monthlySip: number, annualReturnPct: number, years: number, startCorpus: number) {
   const r = annualReturnPct / 100 / 12;
@@ -230,7 +230,7 @@ function GoalsSection() {
   );
 }
 
-/* ---------------- Page (Foliyo anchor-scroll structure) ---------------- */
+/* ---------------- Page (anchor-scroll structure) ---------------- */
 
 const ANCHORS: { id: string; label: string }[] = [
   { id: "snapshot", label: "Snapshot" },

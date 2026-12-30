@@ -6,7 +6,7 @@ import {
 import { fetchHealth, fetchQuiz, otpStart, otpVerify, submitOnboarding, uploadDocument, type QuizQuestion } from "../lib/api";
 
 /**
- * Onboarding flow mockup (Foliyo shell, KaliWealth content).
+ * Onboarding flow mockup (guided shell, KaliWealth content).
  * Rail + % done + auto-advance radio cards + computed preview interstitial
  * + mid-funnel login gate + archetype quiz (app QUESTIONS, abridged) + result.
  * No backend: answers live in component state; OTP submit is inert.

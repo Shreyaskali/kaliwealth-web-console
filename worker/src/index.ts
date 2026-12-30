@@ -605,14 +605,14 @@ app.get("/api/me/reports/file", async (c) => {
 /* ---------- Research (fund explorer) ---------- */
 
 const DEMO_FUNDS = [
-  { name: "Invesco India Large & Mid Cap", category: "Large & Mid-Cap", ter: 0.79, aumCr: 12178, cagr3: 23.75, rank: 1, of: 30, beatPct: 86, flag: null as string | null },
-  { name: "Invesco India Small Cap Fund", category: "Small-Cap", ter: 0.63, aumCr: 16131, cagr3: 21.95, rank: 1, of: 33, beatPct: 99, flag: null },
-  { name: "WhiteOak Capital Mid Cap Fund", category: "Mid-Cap", ter: 0.95, aumCr: 7540, cagr3: 21.37, rank: 1, of: 30, beatPct: 100, flag: "Mandate drift" },
-  { name: "HDFC Flexi Cap", category: "Flexi-Cap", ter: 0.77, aumCr: 108547, cagr3: 17.89, rank: 1, of: 38, beatPct: 100, flag: "Manager change" },
-  { name: "WhiteOak Capital Large Cap Fund", category: "Large-Cap", ter: 0.92, aumCr: 1208, cagr3: 15.58, rank: 1, of: 27, beatPct: 100, flag: null },
-  { name: "Bandhan Small Cap Fund", category: "Small-Cap", ter: 0.68, aumCr: 35856, cagr3: 23.22, rank: 2, of: 33, beatPct: 93, flag: "High cash" },
-  { name: "Edelweiss Mid Cap Fund", category: "Mid-Cap", ter: 0.62, aumCr: 19250, cagr3: 19.86, rank: 2, of: 30, beatPct: 100, flag: null },
-  { name: "Bandhan Large & Mid Cap Fund", category: "Large & Mid-Cap", ter: 1.17, aumCr: 20650, cagr3: 18.4, rank: 2, of: 27, beatPct: 98, flag: null },
+  { name: "HDFC Flexi Cap Fund — Regular Plan", category: "Flexi Cap", ter: 1.12, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null as string | null },
+  { name: "Parag Parikh Flexi Cap Fund — Regular Plan", category: "Flexi Cap", ter: 1.0, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "UTI Nifty 50 Index Fund — Regular Plan", category: "Large Cap Index", ter: 0.55, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "HDFC Mid-Cap Opportunities Fund — Regular Plan", category: "Mid Cap", ter: 1.45, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "ICICI Prudential Liquid Fund — Regular Plan", category: "Liquid", ter: 0.3, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "Nippon India Small Cap Fund — Regular Plan", category: "Small Cap", ter: 1.53, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "Axis Bluechip Fund — Regular Plan", category: "Large Cap", ter: 1.26, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
+  { name: "Mirae Asset ELSS Tax Saver Fund — Regular Plan", category: "ELSS", ter: 1.42, aumCr: null, cagr3: null, rank: null, of: null, beatPct: null, flag: null },
 ];
 
 app.get("/api/research/funds", async (c) => {
@@ -622,24 +622,27 @@ app.get("/api/research/funds", async (c) => {
   if (demoEnabled(env)) return c.json({ demo: true, funds: DEMO_FUNDS });
   if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
   try {
-    const [master, analysis] = await Promise.all([
-      sbGet<any>(env, "bse_scheme_master", "select=scheme_code,scheme_name,category,expense_ratio&limit=300"),
-      sbGet<any>(env, "fund_analysis_latest", "select=scheme_code,verdict,score&limit=300").catch(() => [] as any[]),
-    ]);
-    const byCode = new Map(analysis.map((a: any) => [String(a.scheme_code), a]));
+    // Regular plans only (BSE SCHEME Master scheme_plan = "Regular"),
+    // purchasable, active AMCs, excluding SIFs. Service-role read only.
+    const master = await sbGet<any>(
+      env,
+      "bse_scheme_master",
+      "select=scheme_code,scheme_name,category,expense_ratio,scheme_plan,purchase_allowed,is_sif&purchase_allowed=eq.true&scheme_plan=eq.NORMAL&is_sif=eq.false&limit=400"
+    );
+    // In BSE SCHEME Master, scheme_plan = NORMAL with "Regular Plan" in the
+    // name is the regular (commission-bearing) plan; DIRECT plans are excluded.
     const funds = master
-      .filter((m: any) => m.scheme_name)
+      .filter((m: any) => m.scheme_name && /regular plan/i.test(String(m.scheme_name)) && !/\bdirect\b/i.test(String(m.scheme_name)))
+      // One row per unique scheme name (dedupe IDCW / option variants)
+      .filter((m: any, i: number, all: any[]) => all.findIndex((o: any) => o.scheme_name === m.scheme_name) === i)
       .slice(0, 60)
-      .map((m: any) => {
-        const a = byCode.get(String(m.scheme_code));
-        return {
-          name: m.scheme_name, category: m.category || "—",
-          ter: m.expense_ratio != null ? Number(m.expense_ratio) : null,
-          aumCr: null, cagr3: null,
-          rank: null, of: null, beatPct: null,
-          flag: a?.verdict && a.verdict !== "keep" ? `Verdict: ${a.verdict}` : null,
-        };
-      });
+      .map((m: any) => ({
+        name: m.scheme_name, category: m.category || "—",
+        ter: m.expense_ratio != null ? Number(m.expense_ratio) : null,
+        aumCr: null, cagr3: null,
+        rank: null, of: null, beatPct: null,
+        flag: null,
+      }));
     return c.json({ demo: false, funds });
   } catch {
     return c.json({ error: "Research data unavailable right now" }, 502);

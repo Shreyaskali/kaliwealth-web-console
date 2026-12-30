@@ -32,10 +32,10 @@ export default function FlowsBoard() {
       <PageHeader title="UX flows" />
       <p style={{ fontSize: 13.5, color: "var(--muted)", margin: "-10px 0 26px", maxWidth: "68ch", lineHeight: 1.65 }}>
         Every key journey as a node chain. Dark node = entry. All flows were designed against the
-        Foliyo demo console + onboarding audit and the Expo app LLD — interaction notes under each flow.
+        reference console + onboarding audit and the Expo app LLD — interaction notes under each flow.
       </p>
 
-      <Flow title="First-run onboarding" tag="Foliyo shell · our instruments" nodes={[
+      <Flow title="First-run onboarding" tag="Guided · our instruments" nodes={[
         "Age band", "Investments band", "Preview interstitial (health · FIRE · archetype)",
         "Name + WhatsApp OTP gate", "Archetype quiz (auto-advance)", "Financials", "Goals",
         "Bank statement (skippable)", "KYC upload", "Archetype result → Dashboard",
