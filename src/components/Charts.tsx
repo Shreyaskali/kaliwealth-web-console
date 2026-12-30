@@ -136,7 +136,6 @@ export function BarsChart({
               <rect className="kw-bar-in" x={cx(i) - barW / 2} y={y(d.value)} width={barW} height={h}
                 rx={Math.min(6, barW / 2)} fill={isActive ? `url(#kw-bar-${id})` : `url(#kw-bar-idle-${id})`}
                 style={{ transformOrigin: `${cx(i)}px ${baseline}px`, transition: "opacity .18s var(--ease)" }} />
-              {isActive && <circle cx={cx(i)} cy={y(d.value) - 7} r={3.5} fill="var(--lime-bright)" stroke="var(--ink)" strokeWidth="1.5" />}
             </g>
           );
         })}
