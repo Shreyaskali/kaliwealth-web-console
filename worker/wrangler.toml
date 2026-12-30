@@ -1,0 +1,25 @@
+name = "kaliwealth-web-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# API-only worker. The frontend lives on Cloudflare Pages; its Functions
+# proxy /api/* here so the httpOnly cookie session stays same-origin.
+# Frontend is served by Cloudflare Pages (project: kaliwealth-web-console,
+# custom domain: console.kaliwealth.in). This worker is API-only; Pages
+# proxies /api/* here via functions/api/[[path]].ts (keyless same-origin).
+
+# Secrets (wrangler secret put): SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, URL_SIGNING_SECRET
+# Local dev: copy .dev.vars.example to .dev.vars (never commit .dev.vars)
+# Demo fixture mode (local only): set KW_DEMO=1 AND leave Supabase vars unset.
+
+[vars]
+KW_DEMO = "0"
+SUPABASE_URL = "https://flbropfospmbwsolbltb.supabase.co"
+
+# Private report PDFs (same bucket as the app). Signed links only (5 min).
+[[r2_buckets]]
+binding = "REPORTS"
+bucket_name = "kaliwealth-reports"
+
+# NOTE: cron keep-alive removed — account is at the free-plan limit (5 crons).
+# The ingestion pipeline hits Supabase regularly, so pause risk is low.

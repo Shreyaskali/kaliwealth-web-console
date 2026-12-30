@@ -1,0 +1,83 @@
+/* KaliWealth design tokens.
+   Palette: kaliwealth.in website (paper / sage / ink / red dot / logo lime).
+   Structure/geometry/type: Behance B2B ERP SaaS dashboard (style-guide frame:
+   one primary action color, soft status tints, Inter interface type).
+   Deliberately NO dark green: primary action = neutral ink (website --ink). */
+
+:root {
+  /* website palette */
+  --paper: #f6f4ee;
+  --paper-2: #efebe0;
+  --card: #ffffff;
+  --ink: #171a17;
+  --ink-2: #34372f;
+  --muted: #62665c;
+  --faint: #9a9d92;
+  --line: rgba(23, 26, 23, 0.09);
+  --line-2: rgba(23, 26, 23, 0.16);
+  --lime: #cde0a1;          /* website sage */
+  --lime-bright: #c8ec4a;   /* logo lime (sparingly: logo, tiny highlights) */
+  --lime-soft: #edf3dc;
+  --lime-tint: #f6f9ec;
+  --red: #be3a2e;           /* website dot / error */
+  --red-tint: #fbeae7;
+  --amber-tint: #f7ecd2;    /* soft warning tint (status only) */
+  --amber-text: #7a5b12;
+  --slate-tint: #eceff3;    /* soft info tint (status only) */
+  --slate-text: #475569;
+
+  /* type */
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Fragment Mono", ui-monospace, "SF Mono", monospace;
+
+  /* geometry */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+
+  /* elevation (very soft, ERP-style) */
+  --shadow-card: 0 1px 2px rgba(23, 26, 23, 0.04);
+  --shadow-pop: 0 10px 28px -10px rgba(23, 26, 23, 0.18), 0 2px 6px rgba(23, 26, 23, 0.06);
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font);
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background-color: var(--paper);
+  /* dotted grid canvas (website texture, kept whisper-quiet) */
+  background-image: radial-gradient(rgba(23, 26, 23, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+button { font-family: var(--font); cursor: pointer; }
+input, select, textarea { font-family: var(--font); }
+a { color: inherit; text-decoration: none; }
+
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+::selection { background: var(--lime); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* No bold anywhere (minimalism rule): strong/b render at medium. */
+strong, b { font-weight: 500; }
