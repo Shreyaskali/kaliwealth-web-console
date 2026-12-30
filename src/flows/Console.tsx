@@ -9,7 +9,7 @@ import SettingsPage from "./pages/SettingsPage";
 import ResearchPage from "./pages/ResearchPage";
 import MessagesPage from "./pages/MessagesPage";
 import NotificationsPage from "./pages/NotificationsPage";
-import { investor, applyOverview } from "./data";
+import { investor, applyOverview, reports, inrL } from "./data";
 import { fetchOverview } from "../lib/api";
 
 type PageId =
@@ -185,7 +185,7 @@ export default function ConsoleFlow({
               borderRadius: 8, background: "rgba(205,224,161,.55)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,.65)",
               fontSize: 12.5, fontWeight: 500, whiteSpace: "nowrap",
             }} className="num">
-              {Icon.wallet({ size: 15 })} ₹28,40,000
+              {Icon.wallet({ size: 15 })} {reports[0] ? inrL(reports[0].value) : "—"}
             </span>
           }
         />

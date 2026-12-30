@@ -80,12 +80,7 @@ export let sipMonths = [
   { label: "Nov 26", total: 38500 }, { label: "Dec 26", total: 28500 },
 ];
 
-export let reports = [
-  { month: "Nov 2026", value: 2840000, invested: 2625000, gain: "+₹2,15,000", xirr: "13.8%" },
-  { month: "Sep 2026", value: 2688000, invested: 2510000, gain: "+₹1,78,000", xirr: "13.4%" },
-  { month: "Jul 2026", value: 2612000, invested: 2405000, gain: "+₹2,07,000", xirr: "12.9%" },
-  { month: "May 2026", value: 2479000, invested: 2290000, gain: "+₹1,89,000", xirr: "12.1%" },
-];
+export let reports: { month: string; value: number; invested: number; gain: number; xirr: string }[] = [];
 
 export let reportFiles = [
   { id: "rf-1", name: "KaliWealth Portfolio Nov 2026.pdf", month: "Nov 2026", size: "248 KB", kind: "Statement" },
@@ -209,7 +204,7 @@ export function applyOverview(o: any): void {
       month: monthLabel(r.report_month),
       value: r.total_value ?? 0,
       invested: r.invested ?? 0,
-      gain: r.gain != null ? `${r.gain >= 0 ? "+" : "−"}₹${Math.abs(r.gain).toLocaleString("en-IN")}` : "—",
+      gain: r.gain != null ? Number(r.gain) : 0,
       xirr: r.xirr != null ? `${r.xirr.toFixed(1)}%` : "—",
     }));
   }
@@ -332,3 +327,20 @@ export const fundHouses = () => isDemoMode ? _fundHouses : allocation.map((a) =>
   label: a.label, funds: a.label === "HDFC" ? 2 : 1, value: a.value,
   pct: (a.value / (allocation.reduce((x, y) => x + y.value, 0) || 1)) * 100,
 }));
+
+/* Production guard: blank all mutable fixture bindings when not in demo mode.
+   applyOverview() fills them from the signed-in investor's real rows. */
+export function clearFixturesForProduction(): void {
+  if (isDemoMode) return;
+  series = []; allocation = []; holdings = []; sips = []; sipMonths = [];
+  reports = []; reportFiles = []; goals = []; windfalls = []; taxLots = []; documents = [];
+  snapshot = {
+    ...snapshot,
+    monthlyIncome: 0, monthlyExpenses: 0, monthlyEmi: 0, leftToInvest: 0,
+    existingInvestments: 0, insuranceCoverage: 0, totalLiabilities: 0, emergencyMonths: 0,
+    otherAssets: 0, notes: "", observations: "", gapAmount: 0, onTrack: [], atRisk: [],
+    recommendedSip: 0, allocationDirection: [], adviserNotes: "",
+    fireNumber: 0, retirementYear: 0,
+  };
+  investor = { ...investor, name: "", email: "", phone: "", archetype: "", traits: [], behaviouralNotes: "" };
+}

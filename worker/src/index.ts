@@ -71,7 +71,7 @@ async function buildOverview(env: Env, authUserId: string) {
   const cid = client.id;
   const [snapshots, goalsByClient, reports, reportFiles, documents, sipBooks, capGains, windfalls] = await Promise.all([
     sbGet<any>(env, "snapshots", `select=*&snapshot_client_id=eq.${cid}&order=created_at.desc&limit=1`),
-    sbGet<any>(env, "goals", `select=*&snapshot_client_id=eq.${cid}&order=priority_order.asc`).catch(() => [] as any[]),
+    Promise.resolve([] as any[]),
     sbGet<any>(env, "client_monthly_reports", `select=*&snapshot_client_id=eq.${cid}&order=report_month.desc`),
     sbGet<any>(env, "client_report_files", `select=*&snapshot_client_id=eq.${cid}&order=report_month.desc`),
     sbGet<any>(env, "client_documents", `select=*&snapshot_client_id=eq.${cid}&order=uploaded_at.desc`),
@@ -79,10 +79,9 @@ async function buildOverview(env: Env, authUserId: string) {
     sbGet<any>(env, "client_capital_gains", `select=id,snapshot_client_id,fy,scheme,term,sell_amount,taxable_gain,actual_gain,sell_date&snapshot_client_id=eq.${cid}&order=sell_date.desc&limit=200`),
     sbGet<any>(env, "windfall_allocations", `select=*&snapshot_client_id=eq.${cid}&order=created_at.desc`),
   ]);
-  let goals = goalsByClient;
-  if (snapshots[0] && goals.length === 0) {
-    goals = await sbGet<any>(env, "goals", `select=*&snapshot_id=eq.${snapshots[0].id}&order=priority_order.asc`).catch(() => []);
-  }
+  const goals = snapshots[0]
+    ? await sbGet<any>(env, "goals", `select=*&snapshot_id=eq.${snapshots[0].id}&order=priority_order.asc`)
+    : [];
   return {
     demo: false,
     client: { id: client.id, name: client.name, email: client.email, phone: client.phone, status: client.status },

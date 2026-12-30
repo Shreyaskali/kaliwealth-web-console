@@ -4,6 +4,7 @@ import {
   StatCard, StatusBadge, Table, PageHeader, Badge, Progress, KvRows,
 } from "../../components";
 import { allocation, fundHouses, holdings, inrL, reportFiles, reports, sectorAlloc, series, sipMonths, sips, topStocks } from "../data";
+import { isDemoMode } from "../data";
 import { fetchReportUrl } from "../../lib/api";
 
 type View = "holdings" | "reports";
@@ -29,10 +30,10 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
       {view === "holdings" ? (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(225px, 1fr))", gap: 12 }} className="kw-stats">
-            <StatCard icon={Icon.wallet({ size: 16 })} label="Current value" value="₹28,40,000" delta="5.7%" deltaLabel="vs last report" />
-            <StatCard icon={Icon.chart({ size: 16 })} label="Invested" value="₹26,25,000" delta="8.2%" deltaLabel="overall gain" tint="paper" />
-            <StatCard icon={Icon.trend({ size: 16 })} label="Unrealised gain" value="+₹2,15,000" delta="8.2%" deltaLabel="overall" />
-            <StatCard icon={Icon.percent({ size: 16 })} label="XIRR" value="13.8" unit="%" delta="1.2%" deltaLabel="this quarter" tint="slate" />
+            <StatCard icon={Icon.wallet({ size: 16 })} label="Current value" value={reports[0] ? inrL(reports[0].value) : "—"} delta={reports[1] && reports[0] ? `${(((reports[0].value - reports[1].value) / Math.max(1, reports[1].value)) * 100).toFixed(1)}%` : undefined} deltaLabel="vs last report" />
+            <StatCard icon={Icon.chart({ size: 16 })} label="Invested" value={reports[0] ? inrL(reports[0].invested) : "—"} tint="paper" deltaLabel="cost basis" />
+            <StatCard icon={Icon.trend({ size: 16 })} label="Unrealised gain" value={reports[0] ? `${reports[0].gain >= 0 ? "+" : "−"}${inrL(Math.abs(Number(reports[0].gain)))}` : "—"} delta={reports[0]?.xirr ?? undefined} deltaLabel="XIRR" />
+            <StatCard icon={Icon.percent({ size: 16 })} label="XIRR" value={reports[0]?.xirr ?? "—"} delta={holdings.length ? `${holdings.length} holdings` : undefined} tint="slate" />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 20 }} className="kw-charts">
@@ -83,10 +84,10 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             </Table>
           </Card>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 20 }} className="kw-charts">
+          {isDemoMode && <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 20 }} className="kw-charts">
             <Card>
               <PanelHead title="Sector allocation" />
-              <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
                 {sectorAlloc().map((sc) => (
                   <div key={sc.label}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
@@ -110,14 +111,14 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
               </p>
               <div style={{ marginTop: 20 }}><Button variant="secondary" size="sm" onClick={() => { window.location.href = "/plan"; }}>Review plan</Button></div>
             </Card>
-          </div>
+          </div>}
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 20 }} className="kw-charts">
+          {isDemoMode && <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginTop: 20 }} className="kw-charts">
             <Card pad={false} style={{ overflow: "hidden" }}>
               <div style={{ padding: "18px 20px 10px" }}><PanelHead title="Top stocks in your funds" /></div>
               <Table>
                 <thead><tr><th>#</th><th>Stock</th><th className="r">Exposure</th><th className="r">Share</th></tr></thead>
-                <tbody>
+              <tbody>
                   {topStocks().map((st, i) => (
                     <tr key={st.name}>
                       <td className="muted num">{i + 1}</td>
@@ -136,7 +137,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             </Card>
             <Card>
               <PanelHead title="Fund houses" />
-              <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
                 {fundHouses().map((fh) => (
                   <div key={fh.label} style={{ display: "flex", alignItems: "center", gap: 11 }}>
                     <span style={{ width: 32, height: 32, borderRadius: 8, background: "var(--lime-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 500 }}>{fh.label[0]}</span>
@@ -152,7 +153,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                 ]} />
               </div>
             </Card>
-          </div>
+          </div>}
         </>
       ) : (
         <>
@@ -169,7 +170,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                       <td><strong>{r.month}</strong></td>
                       <td className="r num"><strong>{inrL(r.value * 100000 / 100000)}</strong></td>
                       <td className="r num muted">{inrL(r.invested)}</td>
-                      <td className="r num">{r.gain}</td>
+                      <td className="r num">{typeof r.gain === "number" ? `${r.gain >= 0 ? "+" : "−"}${inrL(Math.abs(r.gain))}` : r.gain}</td>
                       <td className="r num">{r.xirr}</td>
                     </tr>
                   ))}
@@ -199,7 +200,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
             </Card>
           </div>
 
-          <Card style={{ marginTop: 20 }}>
+          {sips.length > 0 ? <Card style={{ marginTop: 20 }}>
             <PanelHead title="SIP book" period />
             <SmoothChart
               data={sipMonths.map((m) => ({ label: m.label, value: m.total }))}
@@ -222,8 +223,7 @@ export default function PortfolioPage({ initial = "holdings" }: { initial?: View
                 ))}
               </tbody>
             </Table>
-            <div style={{ marginTop: 14 }}><Badge tone="lime">₹28,500 debited in Dec 2026 · 1 SIP missed</Badge></div>
-          </Card>
+          </Card> : <Card style={{ marginTop: 20 }}><PanelHead title="SIP book" /><p style={{ fontSize: 13, color: "var(--muted)" }}>No SIP book imported for your account yet. Your adviser refreshes it weekly from the "My SIP's" export.</p></Card>}
         </>
       )}
     </div>

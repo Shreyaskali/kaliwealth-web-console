@@ -4,6 +4,7 @@ import {
   Progress, Slider, StatCard, StatusBadge, Table, PageHeader,
 } from "../../components";
 import { allocation, goals, holdings, inrL, investor, moveOutFunds, sips, snapshot, windfalls } from "../data";
+import { isDemoMode } from "../data";
 import { createIntent } from "../../lib/api";
 
 const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
@@ -377,7 +378,7 @@ export default function PlanPage() {
             These two holdings have trailed the plan's expected return path. Any change is phased around the
             ₹1.25L annual LTCG exemption so tax doesn't erode your returns — reviewed with the KaliWealth team.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
+{isDemoMode && (          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
             {moveOutFunds().map((f) => (
               <div key={f.name} style={{ display: "flex", alignItems: "center", gap: 12, border: "1px solid var(--line)", borderRadius: 6, padding: "13px 16px", flexWrap: "wrap" }}>
                 <span style={{ width: 34, height: 34, borderRadius: 9, background: "var(--amber-tint)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500 }}>{f.name[0]}</span>
@@ -392,7 +393,7 @@ export default function PlanPage() {
                 </Button>
               </div>
             ))}
-          </div>
+          </div>)}
         </Card>
       </div>
 

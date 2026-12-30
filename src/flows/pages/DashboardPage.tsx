@@ -2,7 +2,8 @@ import {
   Badge, Button, Card, DonutChart, Gauge, Icon, PanelHead, Progress, SmoothChart,
   StatCard, StatusBadge, Table, PageHeader, Textarea, ViewAll,
 } from "../../components";
-import { allocation, documents, goals, holdings, inrL, investor, journalNotes, series, sips, snapshot } from "../data";
+import { allocation, documents, goals, holdings, inrL, investor, journalNotes, reports, series, sips, snapshot } from "../data";
+const inr = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 export default function DashboardPage({ go }: { go: (p: string) => void }) {
   return (
     <div>
@@ -83,18 +84,18 @@ export default function DashboardPage({ go }: { go: (p: string) => void }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 12, marginBottom: 20 }} className="kw-stats">
         <Card>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Where your plan takes you</div>
-          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>₹6.15 Cr – ₹8.27 Cr</div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Your long-term money by 2046</div>
+          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>{reports.length ? `${inrL(reports[0].value)}` : "—"}</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>{reports.length ? `Latest portfolio value · ${reports[0].month}` : "Awaiting your first statement"}</div>
         </Card>
         <Card>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Portfolio return · XIRR</div>
-          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>13.8%</div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Since first investment</div>
+          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>{reports[0]?.xirr ?? "—"}</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Portfolio XIRR</div>
         </Card>
         <Card>
           <div style={{ fontSize: 12.5, color: "var(--muted)" }}>Next: your SIPs</div>
-          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>₹65,000 <span style={{ fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>a month</span></div>
-          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Into 4 funds</div>
+          <div className="num" style={{ fontSize: 20, fontWeight: 500, letterSpacing: "-0.02em", marginTop: 8 }}>{sips.length ? `${inr(sips.reduce((s, sp) => s + sp.monthly, 0))} ` : "—"} {sips.length ? <span style={{ fontSize: 13, color: "var(--muted)", fontWeight: 500 }}>a month</span> : null}</div>
+          <div style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>{sips.length ? `Into ${sips.length} funds` : "No SIP book yet"}</div>
         </Card>
       </div>
 
