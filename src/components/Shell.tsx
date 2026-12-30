@@ -7,11 +7,12 @@ import { Icon } from "../icons";
 /* ---------- Sidebar (light, grouped, reference ERP pattern) ---------- */
 
 export function SidebarShell({
-  groups, activeId, onNavigate, footer, help,
+  groups, activeId, onNavigate, onHome, footer, help,
 }: {
   groups: { label: string; items: { id: string; label: string; icon: ReactNode; badge?: string }[] }[];
   activeId: string;
   onNavigate: (id: string) => void;
+  onHome?: () => void;
   footer?: ReactNode;
   help?: { title: string; lines: string[] };
 }) {
@@ -22,9 +23,14 @@ export function SidebarShell({
       display: "flex", flexDirection: "column", padding: "16px 12px 12px",
       overflow: "hidden", minWidth: 0, boxSizing: "border-box",
     }}>
-      <div style={{ padding: "2px 8px 10px" }}>
+      <button
+        type="button"
+        aria-label="Go to Dashboard"
+        onClick={() => (onHome ?? (() => onNavigate("dashboard")))()}
+        style={{ background: "none", border: "none", padding: "2px 8px 10px", cursor: "pointer", display: "flex", alignSelf: "flex-start" }}
+      >
         <Logo height={35} />
-      </div>
+      </button>
 
       <nav aria-label="Console" style={{ marginTop: 2, minWidth: 0, overflow: "hidden" }}>
         {groups.map((g) => (
@@ -120,7 +126,7 @@ export function UserFooter({ name, email, actions }: { name: string; email: stri
 /* ---------- Topbar ---------- */
 
 export function Topbar({
-  crumb, search, onSearch, onSearchSubmit, searchOpen, searchMatches, onPickSearch, onNotifications, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
+  crumb, search, onSearch, onSearchSubmit, searchOpen, searchMatches, onPickSearch, onNotifications, onHome, rightChip, avatarName, avatarEmail, shortcut, onProfile, onSignOut,
 }: {
   crumb: string[];
   search: string;
@@ -130,6 +136,7 @@ export function Topbar({
   searchMatches?: [string, string][];
   onPickSearch?: (id: string) => void;
   onNotifications?: () => void;
+  onHome?: () => void;
   rightChip?: ReactNode;
   avatarName?: string;
   avatarEmail?: string;
@@ -148,9 +155,15 @@ export function Topbar({
         display: "flex", alignItems: "center", gap: 16,
         padding: "10px clamp(20px,3vw,36px)", maxWidth: 1280, margin: "0 auto",
       }}>
-        <span className="kw-top-logo" style={{ display: "none", alignItems: "center", flexShrink: 0 }}>
+        <button
+          type="button"
+          aria-label="Go to Dashboard"
+          onClick={onHome}
+          className="kw-top-logo"
+          style={{ display: "none", alignItems: "center", flexShrink: 0, background: "none", border: "none", padding: 0, cursor: "pointer" }}
+        >
           <LogoMark size={32.5} />
-        </span>
+        </button>
         <div style={{ fontSize: 12.5, color: "var(--faint)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {crumb.map((c, i) => (
             <span key={i}>
@@ -229,11 +242,12 @@ export function Topbar({
  * Rendered only under the shell's <=900px breakpoint (CSS display).
  */
 export function MobilePillNav({
-  items, activeId, onNavigate, helpLines,
+  items, activeId, onNavigate, onHome, helpLines,
 }: {
   items: { id: string; label: string; icon: ReactNode }[];
   activeId: string;
   onNavigate: (id: string) => void;
+  onHome?: () => void;
   helpLines?: string[];
 }) {
   const [tipOpen, setTipOpen] = useState(false);

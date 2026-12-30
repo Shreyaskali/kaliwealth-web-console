@@ -40,7 +40,7 @@ const TITLES: Record<PageId, string> = {
  * Documents (vault) · Settings. Backend wiring comes after page approval.
  */
 export const PAGE_PATHS: Record<PageId, string> = {
-  dashboard: "/console",
+  dashboard: "/dashboard",
   holdings: "/portfolio",
   reports: "/reports",
   tax: "/tax",
@@ -147,6 +147,7 @@ export default function ConsoleFlow({
         ]}
         activeId={page}
         onNavigate={go}
+        onHome={() => setPage("dashboard")}
         help={{ title: "Need help?", lines: ["Talk to the KaliWealth team — hello@kaliwealth.in", "KaliWealth is an AMFI-registered Mutual Fund Distributor (ARN-301185). We earn distribution commission from AMCs, disclosed in scheme documents."] }}
       />
 
@@ -157,6 +158,7 @@ export default function ConsoleFlow({
           onSearch={(v) => { setSearch(v); setSearchOpen(true); }}
           onSearchSubmit={submitSearch}
           onNotifications={() => setPage("notifications")}
+          onHome={() => setPage("dashboard")}
           searchOpen={searchOpen}
           searchMatches={matches}
           onPickSearch={(p: string) => { if (p && p !== "__close__") { setPage(p as PageId); setSearch(""); } setSearchOpen(false); }}

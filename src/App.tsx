@@ -20,6 +20,10 @@ const CONSOLE_PATHS = new Set(Object.values(PAGE_PATHS));
 
 function viewFromLocation(): View {
   const path = window.location.pathname;
+  if (path === "/console") {
+    window.history.replaceState(null, "", "/dashboard");
+    return "console";
+  }
   if (path === "/login") return "login";
   if (path === "/onboarding") return "onboarding";
 
@@ -30,7 +34,8 @@ function viewFromLocation(): View {
     if (h === "login") return "login";
     if (h === "onboarding") return "onboarding";
     if (h === "components") return "components";
-    return hasSessionHint() ? "console" : "login";
+    if (hasSessionHint()) { window.history.replaceState(null, "", "/dashboard"); return "console"; }
+    return "login";
   }
   return "login";
 }
@@ -40,7 +45,7 @@ export default function App() {
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
 
   const go = useCallback((v: View) => {
-    const path = VIEW_PATHS[v];
+    const path = v === "console" ? "/dashboard" : VIEW_PATHS[v];
     if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setView(v);
     if (v === "console") setPage("dashboard");
@@ -57,7 +62,7 @@ export default function App() {
 
   const onConsolePage = useCallback((p: Parameters<typeof setPage>[0]) => {
     setPage(p);
-    const path = PAGE_PATHS[p as keyof typeof PAGE_PATHS];
+    const path = p === "dashboard" ? "/dashboard" : PAGE_PATHS[p as keyof typeof PAGE_PATHS];
     if (path && window.location.pathname !== path) window.history.pushState(null, "", path);
   }, []);
 
