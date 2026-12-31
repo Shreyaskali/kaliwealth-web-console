@@ -328,20 +328,56 @@ app.post("/api/auth/signup", async (c) => {
       throw err;
     }
 
-    const signin = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: { apikey: env.SUPABASE_ANON_KEY ?? "", "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: pan }),
-    });
-    const session = (await signin.json().catch(() => ({}))) as any;
-    if (!signin.ok || !session.access_token) {
-      return c.json({ ok: true, redirect: "/login", note: "Account created. Please sign in with your email and PAN." });
-    }
-    setSession(c, session.access_token, session.refresh_token);
-    return c.json({ ok: true, redirect: "/onboarding" });
+    return c.json({ ok: true, requires_email_confirmation: true, email });
   } catch {
     return c.json({ error: "Could not complete signup right now. Please retry." }, 502);
   }
+});
+
+/** Send a 6-digit email confirmation code via Supabase Auth OTP. */
+app.post("/api/auth/email-otp/start", async (c) => {
+  const env = c.env as Env;
+  const body = (await c.req.json().catch(() => null)) as { email?: string } | null;
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: "Enter a valid email address" }, 400);
+  if (demoEnabled(env)) return c.json({ ok: true, demo: true, email });
+  if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/otp`, {
+    method: "POST",
+    headers: { apikey: env.SUPABASE_ANON_KEY ?? "", "Content-Type": "application/json" },
+    body: JSON.stringify({ email, create_user: false }),
+  });
+  if (!res.ok) {
+    const d = (await res.json().catch(() => ({}))) as any;
+    return c.json({ error: d.error_description || d.msg || "Could not send the code. Please retry." }, 502);
+  }
+  return c.json({ ok: true, email });
+});
+
+/** Verify the 6-digit email code and establish the httpOnly cookie session. */
+app.post("/api/auth/email-otp/verify", async (c) => {
+  const env = c.env as Env;
+  const body = (await c.req.json().catch(() => null)) as { email?: string; code?: string } | null;
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  const code = String(body?.code ?? "").replace(/\D/g, "");
+  if (!email || code.length !== 6) return c.json({ error: "Enter the 6-digit code sent to your email" }, 400);
+  if (demoEnabled(env)) {
+    if (code !== "123456") return c.json({ error: "That code doesn't match. Demo code is 123456." }, 401);
+    setSession(c, DEMO_TOKEN);
+    return c.json({ ok: true, demo: true, email });
+  }
+  if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/verify`, {
+    method: "POST",
+    headers: { apikey: env.SUPABASE_ANON_KEY ?? "", "Content-Type": "application/json" },
+    body: JSON.stringify({ email, token: code, type: "email" }),
+  });
+  const data = (await res.json().catch(() => ({}))) as any;
+  if (!res.ok || !data.access_token) {
+    return c.json({ error: data.error_description || data.msg || "That code doesn't match. Please check and retry." }, 401);
+  }
+  setSession(c, data.access_token, data.refresh_token);
+  return c.json({ ok: true, email });
 });
 
 app.post("/api/auth/refresh", async (c) => {

@@ -79,7 +79,7 @@ export async function login(email: string, password: string): Promise<{ demo: bo
   return { demo: Boolean(data.demo), email: data.email ?? email };
 }
 
-export async function signup(payload: { name: string; email: string; phone: string; pan: string }): Promise<{ ok: boolean; redirect?: string; note?: string }> {
+export async function signup(payload: { name: string; email: string; phone: string; pan: string }): Promise<{ ok: boolean; requires_email_confirmation?: boolean; email?: string }> {
   const res = await fetch("/api/auth/signup", {
     method: "POST",
     credentials: "include",
@@ -87,7 +87,25 @@ export async function signup(payload: { name: string; email: string; phone: stri
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await parseError(res));
-  const data = (await res.json()) as { ok: boolean; redirect?: string; note?: string };
+  return res.json();
+}
+
+export async function emailOtpStart(email: string): Promise<{ ok: boolean; demo?: boolean }> {
+  const res = await fetch("/api/auth/email-otp/start", {
+    method: "POST", credentials: "include",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function emailOtpVerify(email: string, code: string): Promise<{ ok: boolean; email?: string }> {
+  const res = await fetch("/api/auth/email-otp/verify", {
+    method: "POST", credentials: "include",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  const data = await res.json();
   try { localStorage.setItem("kw_signed_in", "1"); } catch { /* ignore */ }
   return data;
 }

@@ -3,12 +3,12 @@ import {
   Badge, Button, Card, Checkbox, Field, InfoBanner, Input, Logo, Select,
 } from "../components";
 import {
-  signup, stpAuthLink, stpCreateUcc, stpRegisterMandate, stpSaveKyc, stpStatus,
+  emailOtpStart, emailOtpVerify, signup, stpAuthLink, stpCreateUcc, stpRegisterMandate, stpSaveKyc, stpStatus,
   type StpCheck,
 } from "../lib/api";
 
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
-const STAGES = ["Your account", "KYC details", "Verification", "BSE UCC & auth", "SIP mandate"];
+const STAGES = ["Your account", "Email confirmation", "KYC details", "Verification", "BSE UCC & auth", "SIP mandate"];
 const OCCUPATIONS = [
   ["02", "Services"], ["01", "Business"], ["03", "Professional"],
   ["04", "Agriculture"], ["05", "Retired"], ["06", "Housewife"], ["07", "Student"], ["08", "Others"],
@@ -49,6 +49,9 @@ export default function SignupFlow({
   const [checks, setChecks] = useState<StpCheck[]>([]);
   const [uccResult, setUccResult] = useState<any>(null);
   const [mandateResult, setMandateResult] = useState<any>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
 
   // stage 0 — account
   const [name, setName] = useState("");
@@ -79,7 +82,7 @@ export default function SignupFlow({
 
   const refresh = () => stpStatus().then((s) => {
     setStatus(s);
-    if (s?.onboarding?.stage === "onboarded" && stage >= 3) setStage(4);
+    if (s?.onboarding?.stage === "onboarded" && stage >= 2) setStage(5);
   }).catch(() => undefined);
 
   useEffect(() => { if (stage > 0) refresh(); }, [stage]);
@@ -104,17 +107,41 @@ export default function SignupFlow({
       };
       const r = await signup(payload);
       try { sessionStorage.setItem("kw.signup", JSON.stringify(payload)); } catch { /* ignore */ }
-      if (r.redirect === "/login") { onSignIn?.(); return; }
       setD((prev) => ({
         ...prev, first_name: payload.name.split(/\s+/)[0] ?? "",
         last_name: payload.name.split(/\s+/).slice(1).join(" ") || (payload.name.split(/\s+/)[0] ?? ""),
         email: payload.email, mobile: payload.phone.slice(-10), pan: payload.pan,
       }));
-      setStage(1);
+      setPendingEmail(payload.email);
+      setOtpCode("");
+      if (r.requires_email_confirmation) {
+        try { await emailOtpStart(payload.email); } catch { /* code can be resent on the next stage */ }
+        setStage(1);
+        return;
+      }
+      setStage(2);
       void refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your account.");
     } finally { setBusy(false); }
+  }
+
+  async function resendOtp() {
+    if (!pendingEmail) return;
+    setOtpBusy(true); setError(null);
+    try { await emailOtpStart(pendingEmail); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not resend the code."); }
+    finally { setOtpBusy(false); }
+  }
+
+  async function confirmEmail() {
+    setOtpBusy(true); setError(null);
+    try {
+      await emailOtpVerify(pendingEmail, otpCode);
+      setStage(2);
+      void refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not confirm your email."); }
+    finally { setOtpBusy(false); }
   }
 
   async function saveKyc() {
@@ -122,7 +149,7 @@ export default function SignupFlow({
     try {
       const r = await stpSaveKyc(d);
       setChecks(r.checks ?? []);
-      setStage(2);
+      setStage(3);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save details."); }
     finally { setBusy(false); }
   }
@@ -249,6 +276,34 @@ export default function SignupFlow({
 
           {/* 1 · KYC details */}
           {stage === 1 && (
+            <Card>
+              <div style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em", textAlign: "center" }}>Confirm your email</div>
+              <p style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 8, lineHeight: 1.6 }}>
+                We sent a 6-digit confirmation code to <span style={{ color: "var(--ink)" }}>{pendingEmail || email}</span>.
+              </p>
+              <div style={{ maxWidth: 260, margin: "20px auto 0" }}>
+                <Field label="Confirmation code">
+                  <Input inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" maxLength={6}
+                    value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                </Field>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 20 }}>
+                <Button variant="secondary" onClick={() => setStage(0)}>Back</Button>
+                <Button disabled={otpBusy || otpCode.length !== 6} onClick={() => void confirmEmail()}>
+                  {otpBusy ? "Confirming…" : "Confirm & continue →"}
+                </Button>
+              </div>
+              <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center", marginTop: 14 }}>
+                Didn't get it?{" "}
+                <button type="button" disabled={otpBusy} onClick={() => void resendOtp()}
+                  style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                  Resend code
+                </button>
+              </p>
+            </Card>
+          )}
+
+          {stage === 2 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <Card>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
@@ -316,7 +371,7 @@ export default function SignupFlow({
           )}
 
           {/* 2 · Verification */}
-          {stage === 2 && (
+          {stage === 3 && (
             <Card>
               <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 14 }}>Additional checks before BSE UCC creation</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -339,14 +394,14 @@ export default function SignupFlow({
                 </p>
               )}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 18 }}>
-                <Button variant="secondary" onClick={() => setStage(1)}>Back</Button>
-                <Button disabled={busy || failed || !checks.length} onClick={() => setStage(3)}>Continue to BSE UCC →</Button>
+                <Button variant="secondary" onClick={() => setStage(2)}>Back</Button>
+                <Button disabled={busy || failed || !checks.length} onClick={() => setStage(4)}>Continue to BSE UCC →</Button>
               </div>
             </Card>
           )}
 
           {/* 3 · BSE UCC + ELOG */}
-          {stage === 3 && (
+          {stage === 4 && (
             <Card>
               <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>BSE UCC & Client Authorisation</div>
               <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65 }}>
@@ -369,14 +424,14 @@ export default function SignupFlow({
                 </p>
               )}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 20 }}>
-                <Button variant="secondary" onClick={() => setStage(2)}>Back</Button>
-                <Button disabled={stageStatus !== "onboarded"} onClick={() => setStage(4)}>Continue to mandate →</Button>
+                <Button variant="secondary" onClick={() => setStage(4)}>Back</Button>
+                <Button disabled={stageStatus !== "onboarded"} onClick={() => setStage(5)}>Continue to mandate →</Button>
               </div>
             </Card>
           )}
 
           {/* 4 · Mandate */}
-          {stage === 4 && (
+          {stage === 5 && (
             <Card>
               <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>Register SIP mandate on BSE</div>
               <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65 }}>
@@ -403,7 +458,7 @@ export default function SignupFlow({
                 <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>Registered mandate {mandateResult.mandate_id}. Bank approval usually takes a few working days.</p>
               )}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 18 }}>
-                <Button variant="secondary" onClick={() => setStage(3)}>Back</Button>
+                <Button variant="secondary" onClick={() => setStage(4)}>Back</Button>
                 <Button disabled={busy || stageStatus !== "onboarded"} onClick={() => void registerMandate()}>
                   {busy ? "Registering…" : "Register mandate on BSE"}
                 </Button>

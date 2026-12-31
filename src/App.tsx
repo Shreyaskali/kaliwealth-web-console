@@ -86,7 +86,7 @@ export default function App() {
         />
       )}
       {view === "onboarding" && <OnboardingFlow onDone={() => go("stp")} />}
-      {view === "stp" && <SignupFlow initialStage={hasSessionHint() ? 1 : 0} onDone={() => go("console")} onSignIn={() => go("login")} />}
+      {view === "stp" && <SignupFlow initialStage={hasSessionHint() ? 2 : 0} onDone={() => go("console")} onSignIn={() => go("login")} />}
     </>
   );
 }
