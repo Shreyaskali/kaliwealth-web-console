@@ -33,7 +33,18 @@ export default function LoginFlow({ onSignIn, onSignup }: { onSignIn?: () => voi
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", position: "relative" }} className="kw-login">
-      <style>{`@media (max-width:1024px){.kw-login{grid-template-columns:1fr !important;}.kw-login-brand{display:none !important;}.kw-login-logo{display:inline-flex !important;}}`}</style>
+      <style>{`
+        @media (max-width:1200px){
+          .kw-login{
+            grid-template-columns:1fr !important;
+            background:radial-gradient(rgba(23,26,23,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+              linear-gradient(150deg,#eef5da 0%,#dfeeB8 38%,#f6f4ee 78%) !important;
+          }
+          .kw-login-brand{display:none !important;}
+          .kw-login-logo{display:flex !important;}
+          .kw-login-form{background:transparent !important;}
+        }
+      `}</style>
 
       {/* brand panel */}
       <div className="kw-login-brand" style={{
@@ -68,7 +79,7 @@ export default function LoginFlow({ onSignIn, onSignup }: { onSignIn?: () => voi
       </div>
 
       {/* form */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 28px", background: "var(--card)" }}>
+      <div className="kw-login-form" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 28px", background: "var(--card)" }}>
         <form
           style={{ width: "100%", maxWidth: 360, display: "flex", flexDirection: "column", gap: 16 }}
           onSubmit={submit}

@@ -171,7 +171,18 @@ export default function SignupFlow({
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", position: "relative" }} className="kw-login">
-      <style>{`@media (max-width:1024px){.kw-login{grid-template-columns:1fr !important;}.kw-login-brand{display:none !important;}.kw-login-logo{display:inline-flex !important;}}`}</style>
+      <style>{`
+        @media (max-width:1200px){
+          .kw-login{
+            grid-template-columns:1fr !important;
+            background:radial-gradient(rgba(23,26,23,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+              linear-gradient(150deg,#eef5da 0%,#dfeeB8 38%,#f6f4ee 78%) !important;
+          }
+          .kw-login-brand{display:none !important;}
+          .kw-login-logo{display:flex !important;}
+          .kw-login-form{background:transparent !important;}
+        }
+      `}</style>
 
       {/* brand + vertical stage progress */}
       <div className="kw-login-brand" style={{
@@ -207,7 +218,7 @@ export default function SignupFlow({
       </div>
 
       {/* active stage */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 28px", background: "var(--card)" }}>
+      <div className="kw-login-form" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 28px", background: "var(--card)" }}>
         <div style={{ width: "100%", maxWidth: stage === 0 ? 380 : 560, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ textAlign: "center" }}>
             <div className="kw-login-logo" style={{ display: "none", justifyContent: "center", marginBottom: 10 }}><Logo height={37.5} /></div>
