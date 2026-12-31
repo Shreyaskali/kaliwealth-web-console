@@ -173,11 +173,7 @@ export default function SignupFlow({
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", position: "relative" }} className="kw-login">
       <style>{`
         @media (max-width:1200px){
-          .kw-login{
-            grid-template-columns:1fr !important;
-            background:radial-gradient(rgba(23,26,23,.07) 1px, transparent 1px) 0 0 / 20px 20px,
-              linear-gradient(150deg,#eef5da 0%,#dfeeB8 38%,#f6f4ee 78%) !important;
-          }
+          .kw-login{grid-template-columns:1fr !important;background:transparent !important;}
           .kw-login-brand{display:none !important;}
           .kw-login-logo{display:flex !important;}
           .kw-login-form{background:transparent !important;}
@@ -187,7 +183,7 @@ export default function SignupFlow({
       {/* brand + vertical stage progress */}
       <div className="kw-login-brand" style={{
         position: "relative", overflow: "hidden", padding: "36px",
-        background: "linear-gradient(150deg, #eef5da 0%, #dfeeB8 38%, #f6f4ee 78%)",
+        background: "var(--paper)",
         display: "flex", flexDirection: "column",
       }}>
         <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(23,26,23,.07) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
