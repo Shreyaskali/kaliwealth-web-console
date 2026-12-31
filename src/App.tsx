@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import Gallery from "./gallery/Gallery";
 import LoginFlow from "./flows/Login";
 import SignupFlow from "./flows/Signup";
-import StpWizard from "./flows/StpWizard";
 import ConsoleFlow, { PAGE_PATHS, pageFromPath } from "./flows/Console";
 import OnboardingFlow from "./flows/Onboarding";
 import { hasSessionHint, logout } from "./lib/api";
@@ -87,7 +86,7 @@ export default function App() {
         />
       )}
       {view === "onboarding" && <OnboardingFlow onDone={() => go("stp")} />}
-      {view === "stp" && <StpWizard onDone={() => go("console")} />}
+      {view === "stp" && <SignupFlow initialStage={hasSessionHint() ? 1 : 0} onDone={() => go("console")} onSignIn={() => go("login")} />}
     </>
   );
 }

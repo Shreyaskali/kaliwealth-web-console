@@ -9,7 +9,7 @@ import SettingsPage from "./pages/SettingsPage";
 import ResearchPage from "./pages/ResearchPage";
 import MessagesPage from "./pages/MessagesPage";
 import NotificationsPage from "./pages/NotificationsPage";
-import StpWizard from "./StpWizard";
+import SignupFlow from "./Signup";
 import { investor, applyOverview, reports, inrL } from "./data";
 import { fetchOverview } from "../lib/api";
 
@@ -214,7 +214,7 @@ export default function ConsoleFlow({
           {page === "messages" && <MessagesPage />}
           {page === "settings" && <SettingsPage />}
           {page === "notifications" && <NotificationsPage go={go} />}
-          {page === "stp" && <StpWizard onDone={() => go("dashboard")} />}
+          {page === "stp" && <SignupFlow initialStage={1} onDone={() => go("dashboard")} />}
           <p style={{ fontSize: 11.5, color: "var(--faint)", lineHeight: 1.65, maxWidth: "80ch", marginTop: 18 }}>
             Mutual fund investments are subject to market risks — please read all scheme-related documents carefully. Past performance is not indicative of future returns.
           </p>
