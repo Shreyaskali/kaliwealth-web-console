@@ -175,22 +175,24 @@ export default function SignupFlow({
 
       {/* brand + vertical stage progress */}
       <div className="kw-login-brand" style={{
-        position: "relative", overflow: "hidden", padding: "36px 44px",
+        position: "relative", overflow: "hidden", padding: "36px",
         background: "linear-gradient(150deg, #eef5da 0%, #dfeeB8 38%, #f6f4ee 78%)",
         display: "flex", flexDirection: "column",
       }}>
         <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(rgba(23,26,23,.07) 1px, transparent 1px)", backgroundSize: "20px 20px" }} />
         <div style={{ position: "relative" }}><Logo height={36} /></div>
-        <div style={{ position: "relative", marginTop: "auto", maxWidth: 420 }}>
-          <h1 style={{ fontSize: 30, fontWeight: 500, letterSpacing: "-0.028em", lineHeight: 1.22 }}>
-            Your money, goals<br />and plan — in one<br />calm place<span style={{ color: "var(--red)" }}>.</span>
-          </h1>
-          <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 14, lineHeight: 1.65, maxWidth: "38ch" }}>
-            One flow from account to BSE UCC and SIP mandate — with your adviser in the loop.
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 26 }}>
+        <div style={{ position: "relative", marginTop: "auto", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+          <div style={{ flex: 1, minWidth: 0, maxWidth: 380 }}>
+            <h1 style={{ fontSize: "clamp(24px, 2.4vw, 30px)", fontWeight: 500, letterSpacing: "-0.028em", lineHeight: 1.22 }}>
+              Your money, goals<br />and plan — in one<br />calm place<span style={{ color: "var(--red)" }}>.</span>
+            </h1>
+            <p style={{ fontSize: 13.5, color: "var(--muted)", marginTop: 14, lineHeight: 1.65, maxWidth: "38ch" }}>
+              One flow from account to BSE UCC and SIP mandate — with your adviser in the loop.
+            </p>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4, flexShrink: 0 }}>
             {STAGES.map((label, i) => (
-              <div key={label} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 13, fontWeight: i === stage ? 500 : 400, color: i === stage ? "var(--ink)" : "var(--muted)" }}>
+              <div key={label} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 12, fontWeight: i === stage ? 500 : 400, color: i === stage ? "var(--ink)" : "var(--muted)" }}>
                 <span style={{
                   width: 9, height: 9, borderRadius: 99, flexShrink: 0,
                   background: i < stage ? "var(--ink)" : i === stage ? "var(--lime-bright)" : "rgba(23,26,23,.2)",
@@ -208,11 +210,8 @@ export default function SignupFlow({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 28px", background: "var(--card)" }}>
         <div style={{ width: "100%", maxWidth: stage === 0 ? 380 : 560, display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ textAlign: "center" }}>
-            <div className="kw-login-logo" style={{ display: "none", justifyContent: "center", marginBottom: 8 }}><Logo height={37.5} /></div>
-            <div style={{ fontSize: 11, fontFamily: "var(--mono)", color: "var(--muted)", letterSpacing: ".08em", textTransform: "uppercase" }}>
-              Step {stage + 1} of {STAGES.length} · {STAGES[stage]}
-            </div>
-            <div style={{ height: 3, borderRadius: 99, background: "var(--paper-2)", marginTop: 10, overflow: "hidden" }}>
+            <div className="kw-login-logo" style={{ display: "none", justifyContent: "center", marginBottom: 10 }}><Logo height={37.5} /></div>
+            <div style={{ height: 3, borderRadius: 99, background: "var(--paper-2)", overflow: "hidden" }}>
               <div style={{ height: "100%", width: `${pct}%`, background: "var(--ink)", borderRadius: 99, transition: "width .3s var(--ease)" }} />
             </div>
           </div>
