@@ -32,6 +32,17 @@ function signupPrefill(): Record<string, string> {
   } catch { return {}; }
 }
 
+function StageActions({ primary, onClick, disabled, onBack }: {
+  primary: string; onClick: () => void; disabled?: boolean; onBack?: () => void;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%", marginTop: 4 }}>
+      <Button size="lg" style={{ width: "100%" }} disabled={disabled} onClick={onClick}>{primary}</Button>
+      {onBack ? <button type="button" onClick={onBack} style={{ background: "none", border: "none", fontSize: 12.5, color: "var(--muted)", padding: "4px 10px" }}>← Back</button> : null}
+    </div>
+  );
+}
+
 /**
  * One continuous, multi-stage signup flow: account → KYC → checks → BSE UCC
  * (with ELOG) → SIP mandate. No tab bar; stages advance with Back/Continue.
@@ -198,6 +209,9 @@ export default function SignupFlow({
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", position: "relative" }} className="kw-login">
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 3, background: "var(--paper-2)", zIndex: 20 }}>
+        <div style={{ height: "100%", width: `${pct}%`, background: "var(--ink)", transition: "width .3s var(--ease)" }} />
+      </div>
       <style>{`
         @media (max-width:1200px){
           .kw-login{grid-template-columns:1fr !important;background:transparent !important;}
@@ -241,14 +255,9 @@ export default function SignupFlow({
       </div>
 
       {/* active stage */}
-      <div className="kw-login-form" style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "36px 28px", background: "var(--card)" }}>
-        <div style={{ width: "100%", maxWidth: stage === 0 ? 380 : 560, display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ textAlign: "center" }}>
-            <div className="kw-login-logo" style={{ display: "none", justifyContent: "center", marginBottom: 10 }}><Logo height={37.5} /></div>
-            <div style={{ height: 3, borderRadius: 99, background: "var(--paper-2)", overflow: "hidden" }}>
-              <div style={{ height: "100%", width: `${pct}%`, background: "var(--ink)", borderRadius: 99, transition: "width .3s var(--ease)" }} />
-            </div>
-          </div>
+      <div className="kw-login-form" style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "72px 28px 48px", background: "var(--card)" }}>
+        <div style={{ width: "100%", maxWidth: stage === 2 ? 520 : 420, display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="kw-login-logo" style={{ display: "none", justifyContent: "center" }}><Logo height={37.5} /></div>
 
           {error ? <p role="alert" style={{ fontSize: 13, color: "var(--red)", textAlign: "center" }}>{error}</p> : null}
 
@@ -278,29 +287,30 @@ export default function SignupFlow({
           {stage === 1 && (
             <Card>
               <div style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em", textAlign: "center" }}>Confirm your email</div>
-              <p style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 8, lineHeight: 1.6 }}>
-                We sent a 6-digit confirmation code to <span style={{ color: "var(--ink)" }}>{pendingEmail || email}</span>.
+              <p style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                Code sent to <span style={{ color: "var(--ink)" }}>{pendingEmail || email}</span>
               </p>
-              <div style={{ maxWidth: 260, margin: "20px auto 0" }}>
+              <div style={{ maxWidth: 320, margin: "20px auto 0" }}>
                 <Field label="Confirmation code">
                   <Input inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" maxLength={6}
                     value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
                 </Field>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 20 }}>
-                <Button variant="secondary" onClick={() => setStage(0)}>Back</Button>
-                <Button disabled={otpBusy || otpCode.length !== 6} onClick={() => void confirmEmail()}>
-                  {otpBusy ? "Confirming…" : "Confirm & continue →"}
-                </Button>
-              </div>
-              <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center", marginTop: 14 }}>
+            </Card>
+          )}
+
+          {stage === 1 && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: "100%" }}>
+              <StageActions primary={otpBusy ? "Confirming…" : "Confirm & continue →"} onClick={() => void confirmEmail()}
+                disabled={otpBusy || otpCode.length !== 6} onBack={() => setStage(0)} />
+              <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center" }}>
                 Didn't get it?{" "}
                 <button type="button" disabled={otpBusy} onClick={() => void resendOtp()}
                   style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
                   Resend code
                 </button>
               </p>
-            </Card>
+            </div>
           )}
 
           {stage === 2 && (
@@ -363,10 +373,7 @@ export default function SignupFlow({
                   <Field label="Nominee PAN"><Input maxLength={10} value={d.nominee_1_pan} onChange={(e) => set("nominee_1_pan", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></Field>
                 </div>
               </Card>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <Button variant="secondary" onClick={() => setStage(0)}>Back</Button>
-                <Button disabled={busy} onClick={() => void saveKyc()}>{busy ? "Checking…" : "Run checks →"}</Button>
-              </div>
+              <StageActions primary={busy ? "Checking…" : "Run checks →"} onClick={() => void saveKyc()} disabled={busy} onBack={() => setStage(0)} />
             </div>
           )}
 
@@ -393,10 +400,7 @@ export default function SignupFlow({
                   Items flagged for advisor review are recorded on your file; clean individual cases proceed straight through BSE's own checks.
                 </p>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 18 }}>
-                <Button variant="secondary" onClick={() => setStage(2)}>Back</Button>
-                <Button disabled={busy || failed || !checks.length} onClick={() => setStage(4)}>Continue to BSE UCC →</Button>
-              </div>
+              <StageActions primary="Continue to BSE UCC →" onClick={() => setStage(4)} disabled={busy || failed || !checks.length} onBack={() => setStage(2)} />
             </Card>
           )}
 
@@ -407,12 +411,12 @@ export default function SignupFlow({
               <p style={{ fontSize: 13, color: "var(--muted)", lineHeight: 1.65 }}>
                 We create your UCC on BSE StAR MF after the checks pass, then BSE emails you a Client Authorisation (ELOG) link to complete.
               </p>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
-                <Button disabled={busy} onClick={() => void createUcc()}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "100%", marginTop: 18 }}>
+                <Button size="lg" style={{ width: "100%" }} disabled={busy} onClick={() => void createUcc()}>
                   {busy ? "Submitting…" : status?.onboarding?.bse_client_code ? "Re-submit UCC" : "Create BSE UCC"}
                 </Button>
-                <Button variant="secondary" disabled={busy || stageStatus !== "client_auth"} onClick={() => void openElog()}>Open BSE authorisation ↗</Button>
-                <Button variant="secondary" disabled={busy} onClick={refresh}>Refresh status</Button>
+                <Button variant="secondary" style={{ width: "100%" }} disabled={busy || stageStatus !== "client_auth"} onClick={() => void openElog()}>Open BSE authorisation ↗</Button>
+                <button type="button" disabled={busy} onClick={refresh} style={{ background: "none", border: "none", fontSize: 12.5, color: "var(--muted)", padding: "4px 10px" }}>Refresh status</button>
               </div>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
                 <Badge tone={stageStatus === "onboarded" ? "lime" : "neutral"}>Stage: {stageStatus ?? "not started"}</Badge>
@@ -423,10 +427,7 @@ export default function SignupFlow({
                   BSE: {status?.onboarding?.ucc_remarks || uccResult?.remarks || status?.onboarding?.last_error}
                 </p>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 20 }}>
-                <Button variant="secondary" onClick={() => setStage(4)}>Back</Button>
-                <Button disabled={stageStatus !== "onboarded"} onClick={() => setStage(5)}>Continue to mandate →</Button>
-              </div>
+              <StageActions primary="Continue to mandate →" onClick={() => setStage(5)} disabled={stageStatus !== "onboarded"} onBack={() => setStage(3)} />
             </Card>
           )}
 
@@ -457,14 +458,10 @@ export default function SignupFlow({
               {mandateResult?.mandate_id && (
                 <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 12 }}>Registered mandate {mandateResult.mandate_id}. Bank approval usually takes a few working days.</p>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginTop: 18 }}>
-                <Button variant="secondary" onClick={() => setStage(4)}>Back</Button>
-                <Button disabled={busy || stageStatus !== "onboarded"} onClick={() => void registerMandate()}>
-                  {busy ? "Registering…" : "Register mandate on BSE"}
-                </Button>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-                <Button variant="ghost" onClick={onDone}>Finish to dashboard →</Button>
+              <StageActions primary={busy ? "Registering…" : "Register mandate on BSE"} onClick={() => void registerMandate()}
+                disabled={busy || stageStatus !== "onboarded"} onBack={() => setStage(4)} />
+              <div style={{ textAlign: "center" }}>
+                <button type="button" onClick={onDone} style={{ background: "none", border: "none", fontSize: 12.5, color: "var(--muted)", padding: "4px 10px" }}>Finish to dashboard →</button>
               </div>
               <div style={{ marginTop: 16 }}>
                 <InfoBanner>UCC and mandate creation happen on BSE StAR MF; KaliWealth never stores your bank credentials or places a SIP before your mandate is approved.</InfoBanner>
