@@ -81,7 +81,6 @@ export default function SignupFlow({ onDone, onSignIn }: { onDone?: () => void; 
           <div style={{ textAlign: "center", marginBottom: 4 }}><Logo height={37.5} /></div>
           <div style={{ textAlign: "center" }}>
             <h2 style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em" }}>Create your account</h2>
-            <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 4 }}>Your PAN is your first-login password; you'll set a new one after signing in.</p>
           </div>
 
           <Field label="Full name">
