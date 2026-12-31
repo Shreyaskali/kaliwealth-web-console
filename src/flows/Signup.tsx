@@ -255,7 +255,7 @@ export default function SignupFlow({
       </div>
 
       {/* active stage */}
-      <div className="kw-login-form" style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", padding: "72px 28px 48px", background: "var(--card)" }}>
+      <div className="kw-login-form" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", padding: "72px 28px 48px", background: "var(--card)" }}>
         <div style={{ width: "100%", maxWidth: stage === 2 ? 520 : 420, display: "flex", flexDirection: "column", gap: 16 }}>
           <div className="kw-login-logo" style={{ display: "none", justifyContent: "center" }}><Logo height={37.5} /></div>
 
