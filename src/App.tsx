@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import Gallery from "./gallery/Gallery";
 import LoginFlow from "./flows/Login";
 import SignupFlow from "./flows/Signup";
+import StpWizard from "./flows/StpWizard";
 import ConsoleFlow, { PAGE_PATHS, pageFromPath } from "./flows/Console";
 import OnboardingFlow from "./flows/Onboarding";
 import { hasSessionHint, logout } from "./lib/api";
 import { isDemoMode } from "./flows/data";
 import { Icon } from "./icons";
 
-type View = "components" | "login" | "signup" | "console" | "onboarding";
+type View = "components" | "login" | "signup" | "console" | "onboarding" | "stp";
 
 const VIEW_PATHS: Record<View, string> = {
   components: "/components",
@@ -16,6 +17,7 @@ const VIEW_PATHS: Record<View, string> = {
   signup: "/signup",
   console: "/dashboard",
   onboarding: "/onboarding",
+  stp: "/stp",
 };
 
 const CONSOLE_PATHS = new Set(Object.values(PAGE_PATHS));
@@ -29,6 +31,7 @@ function viewFromLocation(): View {
   if (path === "/login") return "login";
   if (path === "/signup") return "signup";
   if (path === "/onboarding") return "onboarding";
+  if (path === "/stp") return "stp";
 
   if (path === "/components") return isDemoMode ? "components" : (hasSessionHint() ? "console" : "login");
   if (path === "/console" || CONSOLE_PATHS.has(path)) return "console";
@@ -37,6 +40,7 @@ function viewFromLocation(): View {
     if (h === "login") return "login";
     if (h === "signup") return "signup";
     if (h === "onboarding") return "onboarding";
+    if (h === "stp") return "stp";
     if (h === "components") return "components";
     if (hasSessionHint()) { window.history.replaceState(null, "", "/dashboard"); return "console"; }
     return "login";
@@ -82,7 +86,8 @@ export default function App() {
           onSignOut={() => { void logout(); go("login"); }}
         />
       )}
-      {view === "onboarding" && <OnboardingFlow onDone={() => go("console")} />}
+      {view === "onboarding" && <OnboardingFlow onDone={() => go("stp")} />}
+      {view === "stp" && <StpWizard onDone={() => go("console")} />}
     </>
   );
 }

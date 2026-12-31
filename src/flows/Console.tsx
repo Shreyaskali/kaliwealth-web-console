@@ -9,13 +9,14 @@ import SettingsPage from "./pages/SettingsPage";
 import ResearchPage from "./pages/ResearchPage";
 import MessagesPage from "./pages/MessagesPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import StpWizard from "./StpWizard";
 import { investor, applyOverview, reports, inrL } from "./data";
 import { fetchOverview } from "../lib/api";
 
 type PageId =
   | "dashboard" | "holdings" | "reports" | "tax"
   | "snapshot" | "goals" | "journal" | "orders" | "spends"
-  | "documents" | "settings" | "research" | "messages" | "notifications";
+  | "documents" | "settings" | "research" | "messages" | "notifications" | "stp";
 
 const TITLES: Record<PageId, string> = {
   dashboard: "Dashboard",
@@ -32,6 +33,7 @@ const TITLES: Record<PageId, string> = {
   research: "Research",
   messages: "Messages",
   notifications: "Notifications",
+  stp: "BSE setup",
 };
 
 /**
@@ -55,6 +57,7 @@ export const PAGE_PATHS: Record<PageId, string> = {
   research: "/research",
   messages: "/messages",
   notifications: "/notifications",
+  stp: "/stp",
 };
 
 export function pageFromPath(path: string): PageId {
@@ -146,6 +149,7 @@ export default function ConsoleFlow({
             { id: "settings", label: "Settings", icon: Icon.settings({ size: 16 }) },
             { id: "research", label: "Research", icon: Icon.search({ size: 16 }) },
             { id: "messages", label: "Messages", icon: Icon.plan({ size: 16 }) },
+            { id: "stp", label: "BSE setup", icon: Icon.checkCircle({ size: 16 }) },
           ] },
         ]}
         activeId={page}
@@ -210,6 +214,7 @@ export default function ConsoleFlow({
           {page === "messages" && <MessagesPage />}
           {page === "settings" && <SettingsPage />}
           {page === "notifications" && <NotificationsPage go={go} />}
+          {page === "stp" && <StpWizard onDone={() => go("dashboard")} />}
           <p style={{ fontSize: 11.5, color: "var(--faint)", lineHeight: 1.65, maxWidth: "80ch", marginTop: 18 }}>
             Mutual fund investments are subject to market risks — please read all scheme-related documents carefully. Past performance is not indicative of future returns.
           </p>
@@ -231,6 +236,7 @@ export default function ConsoleFlow({
           { id: "settings", label: "Settings", icon: Icon.settings({ size: 16 }) },
           { id: "research", label: "Research", icon: Icon.search({ size: 16 }) },
           { id: "messages", label: "Messages", icon: Icon.plan({ size: 16 }) },
+          { id: "stp", label: "BSE", icon: Icon.checkCircle({ size: 16 }) },
         ]}
         activeId={page}
         onNavigate={go}

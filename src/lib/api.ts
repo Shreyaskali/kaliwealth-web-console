@@ -1,5 +1,46 @@
 /** Browser API client — talks to the BFF worker (httpOnly cookie session). */
 
+export type StpCheck = { id: string; label: string; status: "pass" | "fail" | "review"; detail: string };
+
+export async function stpStatus(): Promise<any> {
+  const res = await fetch("/api/stp/status", { credentials: "include" });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function stpSaveKyc(details: Record<string, unknown>): Promise<{
+  ok: boolean; checks: StpCheck[]; errors: string[]; reviews: string[];
+}> {
+  const res = await fetch("/api/stp/kyc", {
+    method: "POST", credentials: "include",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(details),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function stpCreateUcc(): Promise<any> {
+  const res = await fetch("/api/stp/ucc", { method: "POST", credentials: "include" });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) return { ok: false, ...d };
+  return d;
+}
+
+export async function stpAuthLink(): Promise<{ ok: boolean; url?: string; error?: string }> {
+  const res = await fetch("/api/stp/auth-link", { method: "POST", credentials: "include" });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function stpRegisterMandate(body: Record<string, unknown>): Promise<any> {
+  const res = await fetch("/api/stp/mandate", {
+    method: "POST", credentials: "include",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const d = await res.json().catch(() => ({}));
+  return { ok: res.ok, ...d };
+}
+
 export type Overview = {
   demo: boolean;
   client: { id: string; name: string; email: string; phone: string; status: string };

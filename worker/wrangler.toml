@@ -15,6 +15,12 @@ compatibility_date = "2025-01-01"
 [vars]
 KW_DEMO = "0"
 SUPABASE_URL = "https://flbropfospmbwsolbltb.supabase.co"
+ADVISOR_WORKER_URL = "https://kaliwealth-advisor-console.kaliwealth-in.workers.dev"
+
+# Direct worker-to-worker service binding (avoids public workers.dev WAF 1042).
+[[services]]
+binding = "ADVISOR"
+service = "kaliwealth-advisor-console"
 
 # Private report PDFs (same bucket as the app). Signed links only (5 min).
 [[r2_buckets]]

@@ -10,12 +10,15 @@ import { cors } from "hono/cors";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { DEMO_EMAIL, DEMO_PASSWORD, fixtureOverview } from "./fixture";
 import { ARCHETYPE_TO_SNAPSHOT, QUESTIONS, computeArchetype } from "./quiz";
+import { PAN_RE, runStpChecks } from "./stp";
 
 type Env = {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   URL_SIGNING_SECRET?: string;
+  ADVISOR_WORKER_URL?: string;
+  ADVISOR?: Fetcher;
   REPORTS?: R2Bucket;
   KW_DEMO?: string;
 };
@@ -23,7 +26,6 @@ type Env = {
 const ACCESS_COOKIE = "kw_session";
 const REFRESH_COOKIE = "kw_refresh";
 const DEMO_TOKEN = "kw-demo-token";
-const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -116,6 +118,112 @@ async function requireUser(c: any) {
   if (!user) return c.json({ error: "Invalid or expired session" }, 401);
   return user;
 }
+
+/* ---------- Client self-service BSE UCC + mandate (STP) ---------- */
+
+const advisorBase = (env: Env) =>
+  (env.ADVISOR_WORKER_URL || "https://kaliwealth-advisor-console.kaliwealth-in.workers.dev").replace(/\/+$/, "");
+
+async function advisorSelf(c: any, env: Env, path: string, method = "GET", body?: unknown) {
+  const token = (c.req.header("Authorization") ?? "").replace(/^Bearer\s+/i, "") || getCookie(c, ACCESS_COOKIE) || "";
+  const init = {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  };
+  const res = env.ADVISOR
+    ? await env.ADVISOR.fetch(`https://advisor.internal${path}`, init)
+    : await fetch(`${advisorBase(env)}${path}`, init);
+  const data = (await res.json().catch(() => ({}))) as any;
+  return c.json(data, res.status);
+}
+
+async function stpClient(c: any, env: Env) {
+  const user = await requireUser(c);
+  if (user instanceof Response) return user;
+  const rows = await sbGet<any>(env, "snapshot_clients", `select=id,name,email,pan&supabase_auth_id=eq.${user.id}&limit=1`);
+  const client = rows[0];
+  if (!client) return c.json({ error: "Client record not found. Please complete signup first." }, 404);
+  return client;
+}
+
+app.get("/api/stp/status", async (c) => {
+  const env = c.env as Env;
+  const user = await requireUser(c);
+  if (user instanceof Response) return user;
+  if (demoEnabled(env)) return c.json({ ok: true, demo: true, onboarding: null, mandates: [] });
+  return advisorSelf(c, env, "/api/self/status");
+});
+
+app.post("/api/stp/kyc", async (c) => {
+  const env = c.env as Env;
+  const client = await stpClient(c, env);
+  if (client instanceof Response) return client;
+  const d = (await c.req.json().catch(() => null)) as any;
+  if (!d || typeof d !== "object") return c.json({ error: "Invalid KYC payload" }, 400);
+  if (demoEnabled(env)) return c.json({ ok: true, demo: true, checks: [] });
+  const checks = runStpChecks(client, d);
+  const [saved] = await sbUpsert(env, "client_onboarding", {
+    snapshot_client_id: client.id,
+    stage: "details",
+    details: d,
+    advisor_notes: checks.reviews.length ? checks.reviews.join(" | ").slice(0, 1500) : null,
+  }, "snapshot_client_id");
+  return c.json({ ok: true, checks: checks.checks, errors: checks.errors, reviews: checks.reviews, setup: saved });
+});
+
+app.post("/api/stp/ucc", async (c) => {
+  const env = c.env as Env;
+  const client = await stpClient(c, env);
+  if (client instanceof Response) return client;
+  if (demoEnabled(env)) return c.json({ ok: false, error: "UCC creation is unavailable in demo mode" }, 400);
+  const setup = await sbGet<any>(env, "client_onboarding", `select=details,stage&snapshot_client_id=eq.${client.id}&limit=1`);
+  const details = setup[0]?.details;
+  if (!details) return c.json({ error: "Save your KYC details and pass the checks first" }, 400);
+  const [others, codes] = await Promise.all([
+    sbGet<any>(env, "snapshot_clients", `select=pan&pan=not.is.null&id=neq.${client.id}`),
+    sbGet<any>(env, "client_onboarding", `select=bse_client_code&bse_client_code=not.is.null`),
+  ]);
+  const checks = runStpChecks(client, details, {
+    existingPans: others.map((r: any) => String(r.pan ?? "")),
+    existingCodes: codes.map((r: any) => String(r.bse_client_code ?? "")),
+  });
+  if (checks.errors.length) return c.json({ ok: false, error: "Additional checks failed before UCC creation", checks: checks.checks, errors: checks.errors }, 422);
+  return advisorSelf(c, env, "/api/self/ucc", "POST");
+});
+
+app.post("/api/stp/auth-link", async (c) => {
+  const env = c.env as Env;
+  const client = await stpClient(c, env);
+  if (client instanceof Response) return client;
+  if (demoEnabled(env)) return c.json({ ok: false, error: "Unavailable in demo mode" }, 400);
+  return advisorSelf(c, env, "/api/self/auth-link", "POST");
+});
+
+app.post("/api/stp/mandate", async (c) => {
+  const env = c.env as Env;
+  const client = await stpClient(c, env);
+  if (client instanceof Response) return client;
+  const body = (await c.req.json().catch(() => null)) as any;
+  if (!body) return c.json({ error: "Invalid mandate payload" }, 400);
+  const amount = Number(body.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return c.json({ error: "Enter a valid per-debit cap" }, 400);
+  if (!["X", "I", "N"].includes(String(body.mandate_type))) return c.json({ error: "Choose XSIP, ISIP or Net banking" }, 400);
+  if (!/^\d{8,18}$/.test(String(body.account_no ?? "")) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(body.ifsc_code ?? "").toUpperCase())) {
+    return c.json({ error: "Enter a valid bank account number and IFSC" }, 400);
+  }
+  // Bank account must match the verified UCC bank account — prevents debit redirection.
+  const setup = await sbGet<any>(env, "client_onboarding", `select=details&snapshot_client_id=eq.${client.id}&limit=1`);
+  const uccBank = setup[0]?.details;
+  if (uccBank && (String(uccBank.account_no) !== String(body.account_no) || String(uccBank.ifsc).toUpperCase() !== String(body.ifsc_code).toUpperCase())) {
+    return c.json({ error: "Mandate bank account and IFSC must match your verified KYC bank account" }, 422);
+  }
+  if (demoEnabled(env)) return c.json({ ok: false, error: "Unavailable in demo mode" }, 400);
+  return advisorSelf(c, env, "/api/self/mandate", "POST", body);
+});
 
 app.get("/api/health", (c) => {
   const env = c.env as Env;
