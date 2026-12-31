@@ -3,7 +3,20 @@ import {
   Badge, Button, Card, Checkbox, Field, Gauge, Icon, Input, LineChart, LogoMark,
   Logo, Progress, Select,
 } from "../components";
-import { fetchHealth, fetchQuiz, otpStart, otpVerify, submitOnboarding, uploadDocument, type QuizQuestion } from "../lib/api";
+import { fetchHealth, fetchQuiz, hasSessionHint, otpStart, otpVerify, submitOnboarding, uploadDocument, type QuizQuestion } from "../lib/api";
+
+function readSignup(): { name: string; email: string; phone: string } {
+  try {
+    const raw = sessionStorage.getItem("kw.signup");
+    if (!raw) return { name: "", email: "", phone: "" };
+    const d = JSON.parse(raw) as any;
+    return {
+      name: String(d.name ?? ""),
+      email: String(d.email ?? ""),
+      phone: String(d.phone ?? "").replace(/\D/g, "").slice(-10),
+    };
+  } catch { return { name: "", email: "", phone: "" }; }
+}
 
 /**
  * Onboarding flow mockup (guided shell, KaliWealth content).
@@ -213,18 +226,20 @@ function PreviewCard() {
 }
 
 export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
+  const prefill = readSignup();
+  const signedIn = hasSessionHint();
   const [step, setStep] = useState(0);
   const [age, setAge] = useState<string | null>(null);
   const [wealth, setWealth] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = useState(prefill.name);
+  const [phone, setPhone] = useState(prefill.phone);
   const [consent, setConsent] = useState(true);
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<number[]>([]);
   const [questions, setQuestions] = useState<QuizQuestion[]>(() =>
     QUIZ.map((q) => ({ text: q.q, options: q.options.map((o) => ({ text: o.label })) }))
   );
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(prefill.email);
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
@@ -381,7 +396,9 @@ export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
           {step === 3 && (
             <>
               <h1 style={{ fontSize: 30, fontWeight: 500, letterSpacing: "-0.025em" }}>Your Financial Plan in 10 mins</h1>
-              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Let's get you logged in.</p>
+              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>
+                {signedIn ? "Your account is ready — let's confirm a few details." : "Let's get you logged in."}
+              </p>
               <Card style={{ marginTop: 26, padding: 26, position: "relative", overflow: "hidden" }}>
                 <div style={{
                   position: "absolute", top: -60, right: -60, width: 200, height: 200, borderRadius: "50%",
@@ -415,9 +432,9 @@ export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
                   </label>
                   <p style={{ display: "flex", gap: 7, alignItems: "center", fontSize: 12.5, color: "var(--muted)" }}>
                     <span style={{ display: "flex" }}>{Icon.checkCircle({ size: 14 })}</span>
-                    We'll text you a 6-digit verification code. No spam, ever.
+                    {signedIn ? "You're signed in. Your adviser will verify your PAN in due course." : "We'll text you a 6-digit verification code. No spam, ever."}
                   </p>
-                  {otpSent && (
+                  {!signedIn && otpSent && (
                     <Field label="Verification code *">
                       <Input inputMode="numeric" placeholder="123456" value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
                     </Field>
@@ -431,7 +448,9 @@ export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
                   width: 46, height: 46, borderRadius: "50%", border: "1px solid var(--line-2)",
                   background: "var(--card)", display: "flex", alignItems: "center", justifyContent: "center",
                 }}><span style={{ transform: "rotate(180deg)", display: "flex" }}>{Icon.arrowUpRight({ size: 17 })}</span></button>
-                {otpSent ? (
+                {signedIn ? (
+                  <Button size="lg" onClick={() => setStep(4)}>Continue to your plan</Button>
+                ) : otpSent ? (
                   <Button size="lg" disabled={gateBusy || otpCode.length !== 6} onClick={() => void verifyOtp()}>{gateBusy ? "Verifying…" : "Verify code"}</Button>
                 ) : (
                   <Button size="lg" disabled={!phoneValid || gateBusy} onClick={() => void sendOtp()}>{gateBusy ? "Sending…" : "Send OTP"}</Button>
@@ -452,7 +471,7 @@ export default function OnboardingFlow({ onDone }: { onDone?: () => void }) {
           {step === 5 && (
             <>
               <h1 style={{ fontSize: 30, fontWeight: 500, letterSpacing: "-0.025em" }}>Your numbers</h1>
-              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Income, spends() and EMIs — your plan sizes SIPs from what's left.</p>
+              <p style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Income, expenses and EMIs — your plan sizes SIPs from what's left.</p>
               <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 28, maxWidth: 460 }}>
                 <Field label="Monthly household income (₹) *">
                   <Input inputMode="numeric" placeholder="1,85,000" value={income} onChange={(e) => setIncome(e.target.value)} />

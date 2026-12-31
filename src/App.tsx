@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import Gallery from "./gallery/Gallery";
 import LoginFlow from "./flows/Login";
+import SignupFlow from "./flows/Signup";
 import ConsoleFlow, { PAGE_PATHS, pageFromPath } from "./flows/Console";
 import OnboardingFlow from "./flows/Onboarding";
 import { hasSessionHint, logout } from "./lib/api";
 import { isDemoMode } from "./flows/data";
 import { Icon } from "./icons";
 
-type View = "components" | "login" | "console" | "onboarding";
+type View = "components" | "login" | "signup" | "console" | "onboarding";
 
 const VIEW_PATHS: Record<View, string> = {
   components: "/components",
   login: "/login",
-  console: "/console",
+  signup: "/signup",
+  console: "/dashboard",
   onboarding: "/onboarding",
 };
 
@@ -25,6 +27,7 @@ function viewFromLocation(): View {
     return "console";
   }
   if (path === "/login") return "login";
+  if (path === "/signup") return "signup";
   if (path === "/onboarding") return "onboarding";
 
   if (path === "/components") return isDemoMode ? "components" : (hasSessionHint() ? "console" : "login");
@@ -32,6 +35,7 @@ function viewFromLocation(): View {
   if (path === "/") {
     const h = window.location.hash.replace("#/", "");
     if (h === "login") return "login";
+    if (h === "signup") return "signup";
     if (h === "onboarding") return "onboarding";
     if (h === "components") return "components";
     if (hasSessionHint()) { window.history.replaceState(null, "", "/dashboard"); return "console"; }
@@ -69,7 +73,8 @@ export default function App() {
   return (
     <>
       {view === "components" && <Gallery />}
-      {view === "login" && <LoginFlow onSignIn={() => go("console")} />}
+      {view === "login" && <LoginFlow onSignIn={() => go("console")} onSignup={() => go("signup")} />}
+      {view === "signup" && <SignupFlow onDone={() => go("onboarding")} onSignIn={() => go("login")} />}
       {view === "console" && (
         <ConsoleFlow
           page={page}

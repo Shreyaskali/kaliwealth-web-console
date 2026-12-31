@@ -23,6 +23,7 @@ type Env = {
 const ACCESS_COOKIE = "kw_session";
 const REFRESH_COOKIE = "kw_refresh";
 const DEMO_TOKEN = "kw-demo-token";
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -146,6 +147,93 @@ app.post("/api/auth/login", async (c) => {
   if (!res.ok) return c.json({ error: data.error_description || data.msg || "Login failed. Check your email and password." }, 401);
   setSession(c, data.access_token, data.refresh_token);
   return c.json({ ok: true, email: data.user?.email ?? email, demo: false });
+});
+
+/**
+ * Client-facing signup: create the Supabase auth login (password = PAN,
+ * password_change_required on first login), the snapshot_clients row, and
+ * immediately establish an httpOnly session for the onboarding quiz.
+ * All writes use the service-role key; no credentials reach the browser.
+ */
+app.post("/api/auth/signup", async (c) => {
+  const env = c.env as Env;
+  const body = (await c.req.json().catch(() => null)) as any;
+  const name = String(body?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 120);
+  const email = String(body?.email ?? "").trim().toLowerCase();
+  const pan = String(body?.pan ?? "").trim().toUpperCase();
+  const digits = String(body?.phone ?? "").replace(/\D/g, "");
+  const phone = digits.length === 10 ? `+91${digits}` : digits.length > 10 ? `+${digits}` : "";
+
+  if (name.length < 2) return c.json({ error: "Enter your full name" }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.json({ error: "Enter a valid email address" }, 400);
+  if (!PAN_RE.test(pan)) return c.json({ error: "Enter a valid PAN (e.g. ABCDE1234F)" }, 400);
+  if (!phone) return c.json({ error: "Enter a valid mobile number" }, 400);
+  if (demoEnabled(env)) return c.json({ error: "Signup is unavailable in demo mode" }, 400);
+  if (!configured(env)) return c.json({ error: "Backend not configured" }, 503);
+
+  try {
+    const [byEmail, byPan] = await Promise.all([
+      sbGet<any>(env, "snapshot_clients", `select=id&email=eq.${encodeURIComponent(email)}&limit=1`),
+      sbGet<any>(env, "snapshot_clients", `select=id&pan=eq.${pan}&limit=1`),
+    ]);
+    if (byEmail.length || byPan.length) {
+      return c.json({ error: "An account with this email or PAN already exists. Please sign in." }, 409);
+    }
+
+    const create = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+        Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        password: pan,
+        email_confirm: true,
+        user_metadata: { name, password_change_required: true },
+      }),
+    });
+    const created = (await create.json().catch(() => ({}))) as any;
+    if (!create.ok || !created.id) {
+      if (/already registered|already exists/i.test(created?.msg ?? created?.error ?? "")) {
+        return c.json({ error: "An account with this email already exists. Please sign in." }, 409);
+      }
+      return c.json({ error: created?.msg ?? created?.error ?? "Could not create your login. Please retry." }, 400);
+    }
+
+    try {
+      await sbInsert(env, "snapshot_clients", [{
+        name, email, phone, pan,
+        supabase_auth_id: created.id,
+        status: "onboarding",
+      }]);
+    } catch (err) {
+      // Roll back the auth user so no orphan login remains.
+      await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${created.id}`, {
+        method: "DELETE",
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+          Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`,
+        },
+      }).catch(() => undefined);
+      throw err;
+    }
+
+    const signin = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: env.SUPABASE_ANON_KEY ?? "", "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: pan }),
+    });
+    const session = (await signin.json().catch(() => ({}))) as any;
+    if (!signin.ok || !session.access_token) {
+      return c.json({ ok: true, redirect: "/login", note: "Account created. Please sign in with your email and PAN." });
+    }
+    setSession(c, session.access_token, session.refresh_token);
+    return c.json({ ok: true, redirect: "/onboarding" });
+  } catch {
+    return c.json({ error: "Could not complete signup right now. Please retry." }, 502);
+  }
 });
 
 app.post("/api/auth/refresh", async (c) => {
@@ -336,8 +424,6 @@ app.post("/api/auth/otp/verify", async (c) => {
   setSession(c, data.access_token, data.refresh_token);
   return c.json({ ok: true, phone, email: data.user?.email ?? null });
 });
-
-const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 async function sbUpsert(env: Env, table: string, row: any, onConflict: string) {
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?on_conflict=${onConflict}`, {

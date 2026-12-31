@@ -6,7 +6,7 @@ import { fetchHealth, login } from "../lib/api";
  * Flow: Sign-in (assembled from components).
  * Left: soft lime gradient brand panel. Right: minimal form.
  */
-export default function LoginFlow({ onSignIn }: { onSignIn?: () => void }) {
+export default function LoginFlow({ onSignIn, onSignup }: { onSignIn?: () => void; onSignup?: () => void }) {
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
@@ -107,11 +107,14 @@ export default function LoginFlow({ onSignIn }: { onSignIn?: () => void }) {
               onClick={async () => { setBusy(true); setError(null); try { await login("demo@kaliwealth.in", "kaliwealth-demo"); onSignIn?.(); } catch (e) { setError(e instanceof Error ? e.message : "Demo sign-in failed."); } finally { setBusy(false); } }}>
               View demo console
             </Button>
-          ) : (
-            <p style={{ fontSize: 11.5, color: "var(--faint)", textAlign: "center", marginTop: 6 }}>
-              First time? KaliWealth shares your sign-in details.
-            </p>
-          )}
+          ) : null}
+
+          <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center", marginTop: demoMode ? 0 : 6 }}>
+            New to KaliWealth?{" "}
+            <button type="button" onClick={onSignup} style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+              Create your account
+            </button>
+          </p>
         </form>
       </div>
     </div>

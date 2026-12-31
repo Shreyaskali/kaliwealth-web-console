@@ -38,6 +38,19 @@ export async function login(email: string, password: string): Promise<{ demo: bo
   return { demo: Boolean(data.demo), email: data.email ?? email };
 }
 
+export async function signup(payload: { name: string; email: string; phone: string; pan: string }): Promise<{ ok: boolean; redirect?: string; note?: string }> {
+  const res = await fetch("/api/auth/signup", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  const data = (await res.json()) as { ok: boolean; redirect?: string; note?: string };
+  try { localStorage.setItem("kw_signed_in", "1"); } catch { /* ignore */ }
+  return data;
+}
+
 export async function logout(): Promise<void> {
   try { localStorage.removeItem("kw_signed_in"); } catch { /* ignore */ }
   await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
