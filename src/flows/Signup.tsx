@@ -63,6 +63,7 @@ export default function SignupFlow({
   const [pendingEmail, setPendingEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpBusy, setOtpBusy] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
 
   // stage 0 — account
   const [name, setName] = useState("");
@@ -125,8 +126,10 @@ export default function SignupFlow({
       }));
       setPendingEmail(payload.email);
       setOtpCode("");
+      setOtpSent(false);
       if (r.requires_email_confirmation) {
-        try { await emailOtpStart(payload.email); } catch { /* code can be resent on the next stage */ }
+        try { await emailOtpStart(payload.email); setOtpSent(true); }
+        catch (e) { setError(e instanceof Error ? e.message : "Could not send the code. Use Resend code to try again."); }
         setStage(1);
         return;
       }
@@ -140,8 +143,8 @@ export default function SignupFlow({
   async function resendOtp() {
     if (!pendingEmail) return;
     setOtpBusy(true); setError(null);
-    try { await emailOtpStart(pendingEmail); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not resend the code."); }
+    try { await emailOtpStart(pendingEmail); setOtpSent(true); setError(null); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not send the code."); }
     finally { setOtpBusy(false); }
   }
 
@@ -288,12 +291,12 @@ export default function SignupFlow({
             <Card>
               <div style={{ fontSize: 17, fontWeight: 500, letterSpacing: "-0.015em", textAlign: "center" }}>Confirm your email</div>
               <p style={{ fontSize: 13, color: "var(--muted)", textAlign: "center", marginTop: 8, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                Code sent to <span style={{ color: "var(--ink)" }}>{pendingEmail || email}</span>
+                {otpSent ? "8-digit code sent to" : "We'll send an 8-digit code to"} <span style={{ color: "var(--ink)" }}>{pendingEmail || email}</span>
               </p>
               <div style={{ maxWidth: 320, margin: "20px auto 0" }}>
                 <Field label="Confirmation code">
-                  <Input inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" maxLength={6}
-                    value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+                  <Input inputMode="numeric" autoComplete="one-time-code" placeholder="8-digit code" maxLength={8}
+                    value={otpCode} onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 8))} />
                 </Field>
               </div>
             </Card>
@@ -301,15 +304,18 @@ export default function SignupFlow({
 
           {stage === 1 && (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: "100%" }}>
-              <StageActions primary={otpBusy ? "Confirming…" : "Confirm & continue →"} onClick={() => void confirmEmail()}
-                disabled={otpBusy || otpCode.length !== 6} onBack={() => setStage(0)} />
-              <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center" }}>
-                Didn't get it?{" "}
-                <button type="button" disabled={otpBusy} onClick={() => void resendOtp()}
-                  style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
-                  Resend code
-                </button>
-              </p>
+              <StageActions primary={otpBusy ? "Sending…" : otpSent ? "Confirm & continue →" : "Send code"}
+                onClick={() => (otpSent ? confirmEmail() : resendOtp())}
+                disabled={otpBusy || (otpSent && otpCode.length < 6)} onBack={() => setStage(0)} />
+              {otpSent && (
+                <p style={{ fontSize: 12.5, color: "var(--muted)", textAlign: "center" }}>
+                  Didn't get it?{" "}
+                  <button type="button" disabled={otpBusy} onClick={() => void resendOtp()}
+                    style={{ background: "none", border: "none", fontSize: 12.5, fontWeight: 500, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+                    Resend code
+                  </button>
+                </p>
+              )}
             </div>
           )}
 

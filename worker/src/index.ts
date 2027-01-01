@@ -349,7 +349,11 @@ app.post("/api/auth/email-otp/start", async (c) => {
   });
   if (!res.ok) {
     const d = (await res.json().catch(() => ({}))) as any;
-    return c.json({ error: d.error_description || d.msg || "Could not send the code. Please retry." }, 502);
+    const raw = String(d.error_description || d.msg || "");
+    if (/rate limit|too many|security purposes/i.test(raw)) {
+      return c.json({ error: "Too many confirmation emails requested. Please wait a few minutes, then tap Resend code." }, 429);
+    }
+    return c.json({ error: raw || "Could not send the code. Please retry." }, 502);
   }
   return c.json({ ok: true, email });
 });
@@ -360,7 +364,7 @@ app.post("/api/auth/email-otp/verify", async (c) => {
   const body = (await c.req.json().catch(() => null)) as { email?: string; code?: string } | null;
   const email = String(body?.email ?? "").trim().toLowerCase();
   const code = String(body?.code ?? "").replace(/\D/g, "");
-  if (!email || code.length !== 6) return c.json({ error: "Enter the 6-digit code sent to your email" }, 400);
+  if (!email || code.length < 6 || code.length > 8) return c.json({ error: "Enter the verification code sent to your email" }, 400);
   if (demoEnabled(env)) {
     if (code !== "123456") return c.json({ error: "That code doesn't match. Demo code is 123456." }, 401);
     setSession(c, DEMO_TOKEN);
